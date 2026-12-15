@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zwift Workout Generator</title>
+<link rel="icon" href="/zws/favicon.svg">
+<!-- ZWS look: its style sheet + fonts are bundled in webui/zws -->
+<link rel="stylesheet" href="/zws/style.css">
+<link rel="stylesheet" href="/static/zwg.css">
+<!-- UI language default (same switch as ZWS; the choice is kept in localStorage "zwg-lang") -->
+<script>window.ZWG_DEFAULT_LANG = "en";</script>
+</head>
+<body>
+<header>
+  <h1><span class="brand">ZWG</span><span class="brand-sub">Zwift Workout Generator</span></h1>
+  <div class="header-actions">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+      <button type="button" class="lang-btn" data-lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="workspace">
+  <!-- ---------------------------------------------------------------- options -->
+  <form id="gen-form" class="rail" autocomplete="off">
+    <div class="gen-actions">
+      <button type="submit" id="gen-btn" data-i18n="form.generate">Generate</button>
+      <button type="button" class="secondary" id="reset-btn" data-i18n="form.reset">Reset to defaults</button>
+    </div>
+    <div id="demo-limits" class="status demo" hidden></div>
+    <div id="gen-status" class="status top"></div>
+    <div id="plan-notes" class="status warn" hidden></div>
+    <fieldset>
+      <legend data-i18n="form.basic">Basics</legend>
+      <label class="frow"><span data-i18n="form.count">Count</span><input type="number" id="f-count" min="1" required></label>
+      <label class="frow"><span data-i18n="form.vratio">Variation ratio</span><span><input type="number" id="f-vratio" min="0" max="100" step="1"> <span class="unit">%</span></span></label>
+      <label class="frow"><span data-i18n="form.seed">Seed</span><input type="number" id="f-seed" data-i18n-placeholder="form.seed_ph" placeholder="blank = time"></label>
+      <label class="frow"><span data-i18n="form.tag">Tag</span><input type="text" id="f-tag"></label>
+      <label class="fcheck"><input type="checkbox" id="f-textevents"> <span data-i18n="form.textevents">Add coaching text</span></label>
+      <!-- hidden (default off); kept so it can be shown again -->
+      <label class="fcheck" hidden><input type="checkbox" id="f-dedup"> <span data-i18n="form.dedup">Avoid duplicates of workouts in the test folder</span></label>
+      <div class="hint" id="test-dir" hidden></div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="form.targets">Targets (medians)</legend>
+      <div class="hint" data-i18n="form.targets_hint"></div>
+      <label class="frow"><span data-i18n="form.target_dur">Target duration</span><span><input type="number" id="f-dur" min="15" max="180" step="5" placeholder="—"> <span class="unit" data-i18n="unit.min">min</span></span></label>
+      <label class="frow"><span data-i18n="form.target_tss">Target TSS</span><input type="number" id="f-tss" min="5" max="400" step="1" placeholder="—"></label>
+      <label class="frow"><span data-i18n="form.target_if">Target IF</span><input type="number" id="f-if" min="0.4" max="1.3" step="0.01" placeholder="—"></label>
+      <div class="hint" data-i18n="form.targets_slow"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="form.warmup">Warmup</legend>
+      <div class="hint" data-i18n="form.warmup_hint"></div>
+      <div id="wu-rows"></div>
+      <label class="frow"><span>Primer/Opener</span>
+        <select id="f-primer">
+          <option value="auto" data-i18n="form.primer_auto">auto (odds by type)</option>
+          <option value="on" data-i18n="form.primer_on">on (all tempo–mixed)</option>
+          <option value="off" data-i18n="form.primer_off">off (none)</option>
+        </select></label>
+      <div class="hint" data-i18n="form.primer_hint"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="form.type_pct">primary_type mix (%)</legend>
+      <div class="hint" data-i18n="form.type_pct_hint"></div>
+      <div id="type-rows"></div>
+      <div class="pct-total" id="pct-total"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="form.axes">Variation axis mix (%)</legend>
+      <div class="hint" data-i18n="form.axes_hint"></div>
+      <div id="axis-rows"></div>
+      <div class="pct-total" id="axis-total"></div>
+    </fieldset>
+
+  </form>
+
+  <!-- ---------------------------------------------------------------- results -->
+  <section class="results-col">
+    <div class="results-head">
+      <div>
+        <span class="count-num" id="count-num">0</span>
+        <span class="count-label" data-i18n="results.candidates">candidates</span>
+        <span class="count-label" id="sel-label"></span>
+      </div>
+      <div class="sort-controls">
+        <span class="sort-label" data-i18n="results.sort_by">Sort</span>
+        <div class="seg" id="sort-seg">
+          <button type="button" data-value="" class="active" data-i18n="results.sort_default" data-i18n-title="results.sort_default_title">Best fit</button>
+          <button type="button" data-value="duration_min">MIN</button>
+          <button type="button" data-value="tss">TSS</button>
+          <button type="button" data-value="if">IF</button>
+        </div>
+        <button type="button" id="sort-dir" class="secondary" data-dir="asc">Ascending ▲</button>
+      </div>
+      <div class="head-tools">
+        <select id="type-filter" data-i18n-title="results.type_filter"></select>
+        <button type="button" class="secondary small" id="sel-all" data-i18n="results.sel_all">Select shown</button>
+        <button type="button" class="secondary small" id="sel-none" data-i18n="results.sel_none">Clear selection</button>
+        <button type="button" id="dl-btn" disabled>Download</button>
+      </div>
+    </div>
+    <div class="batch-info" id="batch-info"></div>
+    <div class="results-cols" aria-hidden="true">
+      <span data-i18n="results.col_pick">Pick</span>
+      <span data-i18n="results.col_profile">Profile</span>
+      <span data-i18n="results.col_name">Name</span>
+      <span class="c-metrics" data-i18n="results.col_metrics">Min / TSS / IF</span>
+      <span data-i18n="results.col_type">Type</span>
+      <span></span>
+    </div>
+    <div id="results"></div>
+  </section>
+</div>
+</main>
+<footer class="disclaimer" data-i18n="footer.disclaimer">ZWG is an unofficial tool. It is not affiliated with, endorsed by, or sponsored by Zwift, Inc. Zwift is a trademark of Zwift, Inc.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# site-specific settings (output path), not part of the published source
+zwg.local.json

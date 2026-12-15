@@ -1,0 +1,35 @@
+/* ZWG additions on top of ZWS's style.css (prototype — design to be refined later). */
+header .sub { margin-left: 14px; font-size: 12px; letter-spacing: 0.08em; opacity: 0.7; }
+main { padding: 14px 18px; }
+.rail { padding: 14px; }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; align-items: center; font-size: 12.5px; color: var(--text-2); margin-bottom: 6px; }
+.frow input { width: 100%; box-sizing: border-box; }
+.frow > span:last-child input { width: 70px; }
+.fcheck { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); margin: 6px 0; }
+.fcheck[hidden], .hint[hidden] { display: none; }
+.hint { font-size: 11px; color: var(--text-muted); line-height: 1.4; margin-bottom: 6px; word-break: break-all; }
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) 70px 54px; gap: 6px; align-items: center; font-size: 12.5px; margin-bottom: 4px; }
+.prow input { width: 100%; box-sizing: border-box; }
+.prow .eff { font-size: 11px; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.prow .types { display: block; font-size: 10px; color: var(--text-faint); }
+.pct-total { font-size: 12px; margin-top: 6px; }
+.pct-total.err { color: #c5221f; font-weight: 600; }
+.gen-actions { display: flex; gap: 8px; margin-top: 4px; }
+.status.top { margin: 6px 0 12px; }
+button.small { padding: 4px 8px; font-size: 11.5px; }
+.status { font-size: 12px; margin-top: 8px; min-height: 1.2em; color: var(--text-2); }
+.status.err { color: #c5221f; }
+.status.warn { color: #b06000; margin: -6px 0 12px; }
+.status.warn[hidden] { display: none; }
+.status.warn div::before { content: "⚠ "; }
+.status.busy::before { content: "⏳ "; }
+.status.demo { margin: 6px 0 0; }
+.status.demo[hidden] { display: none; }
+footer.disclaimer { padding: 10px 18px 18px; font-size: 11px; color: var(--text-2); border-top: 1px solid var(--border, #ddd); }
+.head-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.batch-info { font-size: 11.5px; color: var(--text-muted); padding: 6px 18px; border-bottom: 1px solid var(--border-soft); min-height: 1em; }
+.batch-info:empty { display: none; }
+.wcard .pick { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.wcard.picked { background: var(--accent-soft); }
+.wcard.picked.expanded { background: var(--accent-soft); }
+.subinfo { font-size: 11.5px; color: var(--text-muted); margin-top: 10px; }
