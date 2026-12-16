@@ -182,7 +182,7 @@ An axis only goes to the types it fits.
 
 | Axis (CLI key) | What it does | Example | Types |
 |---|---|---|---|
-| Mixed-zone (`mix`) | Several blocks, each in a different zone | 2 × 11 min at 80%, then 5 × 2.5 min at 115% | threshold, anaerobic, mixed |
+| Mixed-zone (`mix`) | Several blocks, each in a different zone, or rounds of short hard repeats plus a long hold | 2 × 11 min at 80%, then 5 × 2.5 min at 115% | threshold, anaerobic, mixed |
 | Over-under (`ou`) | Alternates just below and above a hard pace without a rest | 6 × (2 min at 85% + 30 s at 118%) | tempo, threshold, anaerobic, mixed |
 | Sweet spot over-under (`sst`) | Alternates two powers just below FTP, without a rest, in long blocks | 2 × 30 min of 5 min at 95% + 5 min at 85% | tempo, threshold |
 | Surges (`surge`) | Short accelerations inside steady riding | 20 min at 80% with 20 s at 108% every 3 min or so | endurance, tempo, threshold, anaerobic |
@@ -439,7 +439,7 @@ recoveryとenduranceには入りません。
 
 | 軸（CLIのキー） | 内容 | 例 | 対応するタイプ |
 |---|---|---|---|
-| Mixed-zone（`mix`） | ゾーンの異なるブロックを複数つなげます | 80%で11分×2本、続けて115%で2分半×5本 | threshold, anaerobic, mixed |
+| Mixed-zone（`mix`） | ゾーンの異なるブロックを複数つなげます。短く強い反復と長い一定走を1組にして、何周か繰り返す形もあります | 80%で11分×2本、続けて115%で2分半×5本 | threshold, anaerobic, mixed |
 | Over-under（`ou`） | きつい強度の少し下と上を、休まず交互に繰り返します | （85%で2分＋118%で30秒）×6 | tempo, threshold, anaerobic, mixed |
 | Sweet spot over-under（`sst`） | FTPより少し低い2つの強度を、休まず交互に長く続けます | （95%で5分＋85%で5分）×3 を2ブロック | tempo, threshold |
 | Surges（`surge`） | 一定走の途中に、短い加速を入れます | 80%で20分の間、約3分ごとに108%で20秒 | endurance, tempo, threshold, anaerobic |

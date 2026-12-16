@@ -113,6 +113,12 @@ T = {
     "ramp_down_n": ["Part {j} of {m} in set {i}: ease from {a}% to {b}% FTP.", "Set {i}, part {j}/{m}: down from {a}% to {b}% FTP."],
     "ramp_half": ["Halfway up ramp {i}: about {mid}% FTP now, {left} to go.", "Around {mid}% FTP now. Still climbing for {left}."],
     "ramp_top": ["30 seconds to the top of ramp {i}. {b}% FTP is close!", "Nearly at {b}% FTP. Last 30 seconds of this ramp!"],
+    # rounds of short repeats and a long hold (blocks.mixed_rounds)
+    "round_hold": ["Round {i} of {n}: hold {pct}% FTP for {dur}.", "Round {i}/{n}, the long part: {dur} at {pct}% FTP."],
+    "round_hold_last": ["Last long hold: {pct}% FTP for {dur}.", "Final round: {dur} at {pct}% FTP. Stay smooth."],
+    "round_gap": ["Quick break. Then {reps} x {on}s to finish round {i}.", "{t} easy, then the hard part of round {i}."],
+    "round_reps_last": ["Last one of round {i}! The long hold comes right after.",
+                        "One more in round {i}, then straight into the hold."],
     # attack + hold sets (blocks.attack_hold): "open" attacks first, "late" attacks last
     "atk_open": ["Attack {i} of {n}! {pct}% FTP for {dur}, then hold.", "Go! Attack {i}/{n}: {dur} at {pct}% FTP.",
                  "Jump! {dur} at {pct}% FTP. Attack {i} of {n}."],
@@ -223,6 +229,8 @@ T = {
                    "Like a group ride: hold your pace, cover the moves, then settle back in."],
     "why_ramps": ["Ramps raise the load smoothly. Start relaxed: the hard part is at the end.",
                   "Building power gradually teaches pacing and how each level feels."],
+    "why_rounds": ["Short hard repeats and a long hold in every round: riding steady on tired legs.",
+                   "Each round mixes punch and endurance, like the hard parts of a race."],
     "why_attacks": ["Attacks like in a race: go hard, then keep riding near your limit without a rest.",
                     "Today trains the hard part of racing: changing pace when you are already working."],
     "why_cadence": ["Cadence work today: pedaling well across a range of rpm makes you more efficient.",
@@ -325,7 +333,8 @@ def _describe(s: Seg) -> str:
 CAD_SHIFT = ("cad-up", "cad-down")   # cadence switches inside one effort: not a new effort
 SST_SHIFT = ("sst-up", "sst-down")  # power switches inside one sweet spot block
 RAMP_MORE = ("ramp-again", "ramp-down")   # later parts of one ramp effort
-NOT_COUNTED = CAD_SHIFT + SST_SHIFT + RAMP_MORE + ("attack-open", "attack-late")   # an attack and its hold count as one effort
+ROUND_REPS = ("round-reps-open", "round-reps-late")   # counted with the hold of their round
+NOT_COUNTED = CAD_SHIFT + SST_SHIFT + RAMP_MORE + ROUND_REPS + ("attack-open", "attack-late")   # an attack and its hold count as one effort
 
 
 def _blocks_after(segs, i) -> Tuple[int, str]:
@@ -344,7 +353,7 @@ def _works_after(segs, i) -> int:
 WHY_ARCH = {"over_under": "why_over_under", "pyramid": "why_pyramid", "ladder": "why_ladder",
             "power_ladder": "why_ladder", "micro_intervals": "why_micro", "surge_in_tempo": "why_surges",
             "endurance_with_bursts": "why_surges", "attack_hold": "why_attacks",
-            "sst_over_under": "why_sst", "ramps": "why_ramps"}
+            "sst_over_under": "why_sst", "ramps": "why_ramps", "mixed_rounds": "why_rounds"}
 
 
 def _why_key(rng, w: Workout) -> str:
@@ -433,6 +442,8 @@ def _place(rng, w: Workout, U: set) -> List[List[Tuple[int, str, int]]]:
             nw = nxt_work(i)
             if s.role == "filler" and L >= 120 and s.p is not None:
                 e.append((0, _msg(rng, U, "filler", pct=pct(s.p)), 2))
+            elif s.note == "round-gap":
+                e.append((0, _msg(rng, U, "round_gap", reps=nw.reps, on=nw.on, i=s.rep_i, t=_human(L)), 2))
             elif s.role == "rest" and L >= 40:
                 k, u = _blocks_after(segs, i)
                 if k >= 2:
@@ -497,6 +508,9 @@ def _place(rng, w: Workout, U: set) -> List[List[Tuple[int, str, int]]]:
                 e.append((0, m, 1))
                 if s.note == "hold-late":
                     e.append((L - 15, _msg(rng, U, "atk_soon", i=s.rep_i, n=s.rep_n), 1))
+            elif s.note == "round-hold":
+                e.append((0, _msg(rng, U, "round_hold_last" if s.rep_i == s.rep_n else "round_hold",
+                                  i=s.rep_i, n=s.rep_n, pct=pct(s.p), dur=fmt_dur(L)), 1))
             elif s.rep_n > 1 and s.rep_i == s.rep_n:
                 e.append((0, _msg(rng, U, "last_rep", **kw), 1))
             elif s.rep_n > 1:
@@ -553,7 +567,7 @@ def _place(rng, w: Workout, U: set) -> List[List[Tuple[int, str, int]]]:
                         if r % 2 == 0:
                             e.append((r * per + s.on, _msg(rng, U, "settle", base=pct(s.off_p),
                                                            left=s.reps - r - 1), 3))
-            elif s.on <= 30:  # T7: micro / sprints — set start, middle, last only
+            elif s.on <= 30 or s.note in ROUND_REPS:  # T7: micro / sprints — set start, middle, last only
                 kw = dict(reps=s.reps, on=s.on, off=s.off, pct=pct(s.on_p), cad=_cad(s.cad))
                 if s.rep_n > 1:
                     e.append((0, _msg(rng, U, "set_start", si=s.rep_i, sn=s.rep_n, **kw), 1))
@@ -562,7 +576,8 @@ def _place(rng, w: Workout, U: set) -> List[List[Tuple[int, str, int]]]:
                 if s.reps >= 6:
                     e.append(((s.reps // 2) * per, _msg(rng, U, "set_half", k=s.reps // 2, r=s.reps - s.reps // 2), 3))
                 if s.reps >= 3:
-                    e.append(((s.reps - 1) * per, _msg(rng, U, "set_last_n", si=s.rep_i, sn=s.rep_n)
+                    e.append(((s.reps - 1) * per, _msg(rng, U, "round_reps_last", i=s.rep_i)
+                              if s.note == "round-reps-open" else _msg(rng, U, "set_last_n", si=s.rep_i, sn=s.rep_n)
                               if s.rep_n > 1 else _msg(rng, U, "set_last"), 2))
             else:
                 for r in range(s.reps):

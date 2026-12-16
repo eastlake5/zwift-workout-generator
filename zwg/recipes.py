@@ -588,6 +588,9 @@ def _combo_name(blocks: List[Block]) -> str:
     return name if len(name) <= 40 else "Mixed Zones x" + str(len(blocks))
 
 
+# odds of the mix axis drawing rounds (blocks.mixed_rounds) instead of one block per zone; they pass the
+# checks more often, so this gives about a third of the output
+MIX_ROUNDS = 0.23
 MIX_ZONE_POOL = {"mixed": (3, 4, 5), "threshold": (3, 4, 5)}
 
 
@@ -603,6 +606,11 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
         budget = _main_budget(D, wu, cd, pre, fin=fin)
         # target steering: ZWS needs >=2 zones at >=25% of the power^4-weighted main set for
         # "mixed", so neighbouring zones work; a high zone in the pool tends to win "anaerobic"
+        if rng.random() < MIX_ROUNDS:
+            blk = B.mixed_rounds(rng, budget, rng.choice(["open", "late"]))
+            segs = _assemble(rng, D, [blk], wu, cd, pre, finish=fin)
+            return _wk(segs, [blk], "variation", axis, "mixed", acc_int, blk.archetype, blk.name,
+                       _with_finish(blk.summary, fin), primer=prim)
         pool = MIX_ZONE_POOL.get(target, (3, 4, 5, 6, 7))
         nb = rng.randint(2, min(len(pool), 4 if D >= 3000 else 3))
         blocks = _combo_blocks(rng, budget, nb, zones_pool=pool)

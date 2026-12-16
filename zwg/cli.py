@@ -26,7 +26,7 @@ ARCH_LABEL = {"classic_repeats": "classic repeats", "long_steady_blocks": "long 
               "ladder": "ladder", "power_ladder": "power ladder", "surge_in_tempo": "surges in tempo", "steady_aerobic": "steady aerobic", "aerobic_with_breaks": "endurance with easy breaks",
               "endurance_with_bursts": "endurance with bursts", "multi_zone_combo": "multi-zone combo",
               "cadence_changes": "cadence changes", "attack_hold": "attacks",
-              "sst_over_under": "sweet spot over-unders", "ramps": "ramps"}
+              "sst_over_under": "sweet spot over-unders", "ramps": "ramps", "mixed_rounds": "mixed rounds"}
 
 
 # --------------------------------------------------------------------------- allocation

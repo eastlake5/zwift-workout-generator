@@ -1115,6 +1115,57 @@ def attack_hold(rng, budget: int, form: str, hold_p: Optional[tuple] = None, blo
     return Block(segs, "attack_hold", name, summary, {zone_of(ap), zone_of(hp)})
 
 
+# --------------------------------------------------------------------------- mixed rounds
+# A set of short hard repeats and a long hold make one round, done 2-4 times.
+#   open: repeats first, hold after their last short recovery
+#   late: hold first, a 1-2 min break, then the repeats
+# No sprints: the recoveries between the repeats are too short for them.
+ROUND_ON = {"open": [15, 20, 30, 30, 40, 40], "late": [20, 30, 30, 45, 60]}
+ROUND_P = {"open": [(20, 1.50), (40, 1.30)], "late": [(30, 1.50), (60, 1.35)]}   # (longest repeat, power cap)
+ROUND_HOLD = [240, 300, 360, 420, 480, 600, 720, 900]
+
+
+def mixed_rounds(rng, budget: int, form: str, block_i: int = 0) -> Block:
+    on = rng.choice(ROUND_ON[form])
+    ap = pick_power(rng, 1.20, next(hi for lim, hi in ROUND_P[form] if on <= lim))
+    if form == "open":
+        off, gap = rng.choice([o for o in (15, 20, 30, 30) if o >= 0.5 * on]), 0
+    else:
+        off, gap = max(30, on), rng.choice([60, 90, 120])
+    k = rng.randint(3, 5)
+    hp = pick_power(rng, 0.85, 0.97)
+    cands = []
+    for h in ROUND_HOLD:
+        w = k * (on + off) + gap + h
+        r = min(360, max(180, qdur(w * 0.4)))
+        for n in range(2, 5):
+            total = n * w + (n - 1) * r
+            if total <= budget and n * h <= ON_CAP[zone_of(hp)] and n * k * on <= ON_CAP[6]:
+                cands.append((total, h, n, r))
+    if not cands:
+        raise BuildFail("rounds: budget")
+    _, h, n, r = _pick_fill(rng, cands)
+    rp = rest_power(rng)
+    segs: List[Seg] = []
+    for i in range(n):
+        if i:
+            segs.append(Seg("steady", "rest", dur=r, p=rp, block=block_i))
+        reps = Seg("intervals", "work", reps=k, on=on, off=off, on_p=ap, off_p=0.50, label=label_for(zone_of(ap), ap),
+                   block=block_i, rep_i=i + 1, rep_n=n, note=f"round-reps-{form}")
+        hold = Seg("steady", "work", dur=h, p=hp, label=label_for(zone_of(hp), hp), block=block_i,
+                   rep_i=i + 1, rep_n=n, note="round-hold")
+        if form == "open":
+            segs += [reps, hold]
+        else:
+            segs += [hold, Seg("steady", "rest", dur=gap, p=0.50, block=block_i, rep_i=i + 1, note="round-gap"), reps]
+    a, b = f"{k}x{fmt_pair(on, off)}", fmt_dur(h)
+    name = f"Rounds {n}x({a} + {b})" if form == "open" else f"Rounds {n}x({b} + {a})"
+    a = f"{k} x {fmt_dur(on)} at {pct(ap)}%"
+    b = f"{b} at {pct(hp)}%"
+    summary = f"{n} rounds of {a if form == 'open' else b}, then {b if form == 'open' else a} FTP, {fmt_dur(r)} recovery"
+    return Block(segs, "mixed_rounds", name, summary, {zone_of(ap), zone_of(hp)})
+
+
 def freeride_seg(rng, max_dur: int) -> Seg:
     d = pick_dur(rng, 30, max(30, min(600, max_dur)))
     return Seg("freeride", "freeride", dur=d, label="Free ride",
