@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 from .model import (Block, Seg, ZONE_LABEL, fmt_dur, fmt_pair, pct, pick_dur, pick_power, qdur,
-                    zone_of, zone_power)
+                    ramp_dose, zone_of, zone_power)
 
 
 class BuildFail(Exception):
@@ -361,6 +361,65 @@ def over_under(rng, budget: int, ext: bool, nb: Optional[int] = None, block_i: i
     return Block(segs, "over_under", name, summary, {zone_of(under), zone_of(over)})
 
 
+# --------------------------------------------------------------------------- sweet spot over-unders
+# Two powers at or below FTP alternating without a rest (over_under crosses FTP, this does not).
+#   long : 3-5 min at 93-97% / 3-5 min at 82-89%
+#   short: 30 s - 2 min at 93-102% / 1-3 min at 80-90%
+SST_FORM = {  # form -> upper lengths, lower lengths (None = same as the upper), powers, round trips per block
+    "long": dict(up=[180, 240, 300, 300, 300], down=[None, None, None, 180, 240, 300], up_p=(0.93, 0.97),
+                 down_p=(0.82, 0.89), trips=(2, 4), block=(720, 2400)),
+    "short": dict(up=[30, 60, 60, 60, 90, 120], down=[60, 90, 120, 120, 180], up_p=(0.93, 1.02),
+                  down_p=(0.80, 0.90), trips=(3, 10), block=(480, 2400)),
+}
+SST_UP_FIRST = 0.57
+
+
+def sst_over_under(rng, budget: int, form: str, block_i: int = 0) -> Block:
+    """1-4 blocks of alternating powers below FTP; easy riding only between the blocks."""
+    f = SST_FORM[form]
+    ud = rng.choice(f["up"])
+    dd = rng.choice(f["down"]) or ud
+    up, down = pick_power(rng, *f["up_p"]), pick_power(rng, *f["down_p"])
+    if not 0.05 - 1e-9 <= up - down <= 0.20 + 1e-9:
+        raise BuildFail("sst: contrast")
+    t = rng.uniform(0.15, 0.45)                        # recovery as a share of the block
+    cands = []
+    for k in range(f["trips"][0], f["trips"][1] + 1):
+        blen = k * (ud + dd)
+        if not f["block"][0] <= blen <= f["block"][1]:
+            continue
+        r = min(360, max(120, qdur(blen * t)))
+        for nb in range(1, 5):
+            total = nb * blen + (nb - 1) * r
+            dose = {3: 0, 4: 0}
+            dose[zone_of(up)] += nb * k * ud
+            dose[zone_of(down)] += nb * k * dd
+            if total <= budget and all(v <= ON_CAP[z] for z, v in dose.items()):
+                cands.append((total, k, nb, r))
+    if not cands:
+        raise BuildFail("sst: budget")
+    _, k, nb, r = _pick_fill(rng, cands)
+    rp = rest_power(rng)
+    steps = [(ud, up), (dd, down)]
+    if rng.random() >= SST_UP_FIRST:
+        steps.reverse()
+    segs: List[Seg] = []
+    for bi in range(nb):
+        if bi:
+            segs.append(Seg("steady", "rest", dur=r, p=rp, block=block_i))
+        for j in range(2 * k):
+            d, p = steps[j % 2]
+            segs.append(Seg("steady", "work", dur=d, p=p, label=label_for(zone_of(p), p), block=block_i,
+                            rep_i=bi + 1, rep_n=nb, group_dur=k * (ud + dd) if j == 0 else 0,
+                            note="sst-first" if j == 0 else ("sst-up" if p == up else "sst-down")))
+    lead = "SST" if form == "long" else "Sweet Spot Waves"
+    pair = f"{k}x{fmt_pair(ud, dd)}"
+    name = f"{lead} {nb}x({pair})" if nb > 1 else f"{lead} {pair}"
+    summary = (f"{f'{nb} x ' if nb > 1 else ''}{fmt_dur(k * (ud + dd))} without a break, alternating {fmt_dur(ud)} at "
+               f"{pct(up)}% and {fmt_dur(dd)} at {pct(down)}% FTP")
+    return Block(segs, "sst_over_under", name, summary, {zone_of(up), zone_of(down)})
+
+
 # --------------------------------------------------------------------------- micro intervals
 MICRO_PAIRS = [  # (on, off, (power band))
     (40, 20, (1.05, 1.15)), (30, 30, (0.95, 1.30)), (20, 40, (1.20, 1.50)), (15, 15, (1.15, 1.40)),
@@ -558,6 +617,82 @@ def power_ladder(rng, budget: int, kind: str, z: int = 4, down: Optional[bool] =
     summary = (f"{'' if sets == 1 else f'{sets} x '}{n} steps of {fmt_dur(d)} {'down' if down else 'up'} "
                f"from {a}% to {b}% FTP, {how}")
     return Block(segs, "power_ladder", name, summary, zones)
+
+
+# --------------------------------------------------------------------------- ramps
+# Efforts whose power changes smoothly from start to end.
+#   single  : one rising ramp per effort
+#   sawtooth: 2-4 tempo ramps back to back, dropping to the start power each time
+#   updown  : up and straight back down, once or twice
+RAMP = {  # target type -> lengths (s), start power, end power
+    "tempo": ([180, 240, 300, 300, 360, 480, 600], (0.70, 0.80), (0.85, 0.92)),
+    "threshold": ([180, 240, 300, 300, 360, 480, 600], (0.82, 0.92), (0.95, 1.05)),
+    "vo2": ([60, 90, 120, 120, 180, 240, 300], (0.95, 1.08), (1.10, 1.20)),
+    "anaerobic": ([30, 45, 60, 60, 90, 120], (1.05, 1.20), (1.30, 1.50)),
+    "mixed": ([180, 240, 300, 300, 360, 480, 600], (0.70, 0.80), (1.00, 1.10)),
+}
+RAMP_SAWTOOTH = ([180, 240, 300, 300, 360], (0.75, 0.80), (0.86, 0.92))
+RAMP_REPS = {"single": (3, 8), "sawtooth": (1, 5), "updown": (2, 6)}
+
+
+def ramps(rng, budget: int, form: str, target: str, block_i: int = 0) -> Block:
+    """Repeated ramp efforts; rests follow rest_bounds for the mean power and length of the effort."""
+    lens, start, end = RAMP_SAWTOOTH if form == "sawtooth" else RAMP[target]
+    a, b = pick_power(rng, *start), pick_power(rng, *end)
+    if b - a < 0.05 - 1e-9:
+        raise BuildFail("ramps: rise")
+    if form == "single":
+        parts = [(a, b)]
+    elif form == "sawtooth":
+        parts = [(a, b)] * rng.choice([2, 3, 3, 4])
+    else:
+        parts = [(a, b), (b, a)] * rng.choice([1, 1, 2])
+    lo_n, hi_n = RAMP_REPS[form]
+    if target == "anaerobic":
+        hi_n += 4                                      # short efforts: more of them fill the block
+    t = rng.random()                                   # where in the rest range this block sits
+    hard_cap = ON_CAP[6] if target == "anaerobic" else ON_CAP[5]
+    cands = []
+    for d in sorted(set(lens)):
+        w = d * len(parts)
+        lo, hi = rest_bounds(zone_of((a + b) / 2), w)
+        r = qdur(lo + t * (hi - lo))
+        dose = ramp_dose(d, a, b)                      # the same for the way up and the way down
+        for n in range(lo_n, hi_n + 1):
+            k = n * len(parts)
+            hard = k * sum(v for z, v in dose.items() if z >= 5)
+            total = n * w + (n - 1) * r
+            if (total <= budget and k * dose.get(3, 0) <= ON_CAP[3] and k * dose.get(4, 0) <= ON_CAP[4]
+                    and hard <= hard_cap):
+                cands.append((total, d, n, r))
+    if not cands:
+        raise BuildFail("ramps: budget")
+    _, d, n, r = _pick_fill(rng, cands)
+    rp = rest_power(rng)
+    segs: List[Seg] = []
+    for i in range(n):
+        if i:
+            segs.append(Seg("steady", "rest", dur=r, p=rp, block=block_i))
+        for j, (p0, p1) in enumerate(parts):
+            segs.append(Seg("ramp", "work", dur=d, lo=p0, hi=p1, label="Ramp", block=block_i, rep_i=i + 1, rep_n=n,
+                            group_dur=d * len(parts) if j == 0 else 0,
+                            note="ramp-first" if j == 0 else ("ramp-again" if p1 > p0 else "ramp-down")))
+    rng_txt = f"{pct(a)}-{pct(b)}%"
+    sets = f"{n}x" if n > 1 else ""
+    m = len(parts)
+    rec = f", {fmt_dur(r)} recovery" if n > 1 else ""
+    if form == "single":
+        name = f"Ramps {n}x{fmt_dur(d)} {rng_txt}"
+        summary = f"{n} x {fmt_dur(d)} rising smoothly from {pct(a)}% to {pct(b)}% FTP{rec}"
+    elif form == "sawtooth":
+        name = f"Sawtooth Ramps {sets}{f'({m}x{fmt_dur(d)})' if n > 1 else f'{m}x{fmt_dur(d)}'} {rng_txt}"
+        summary = (f"{f'{n} x ' if n > 1 else ''}{m} ramps of {fmt_dur(d)} back to back, each from {pct(a)}% to "
+                   f"{pct(b)}% FTP{rec}")
+    else:
+        pair = f"{fmt_dur(d)} up/down"
+        name = f"Up-Down Ramps {n}x{fmt_dur(d * m)} {rng_txt}"
+        summary = f"{n} x {fmt_dur(d * m)}: {pair}{' twice' if m == 4 else ''}, {pct(a)}% to {pct(b)}% FTP and back{rec}"
+    return Block(segs, "ramps", name, summary, set(ramp_dose(d, a, b)))
 
 
 # --------------------------------------------------------------------------- surges in tempo
@@ -924,6 +1059,60 @@ def tempo_surges(rng, budget: int, style: str, block_i: int = 0) -> Block:
     summary = (f"{nb} x {fmt_dur(L)} tempo at {pct(base)}% FTP, each {where} with a {kd}s kick at "
                f"{pct(kp)}%{_cad_txt(cad)}")
     return Block(segs, "surge_in_tempo", name, summary, {zone_of(base), zone_of(kp)})
+
+
+# --------------------------------------------------------------------------- attacks
+# One hard effort joined to a steady hold without a rest, repeated in sets with easy riding between.
+#   open: attack first, then hold (get away, then stay away)
+#   late: hold first, then attack (a move at the end of a hard stretch)
+ATTACK_LEN = {"open": [15, 20, 30, 30, 30, 45, 60, 60], "late": [20, 30, 30, 45, 60, 60]}
+ATTACK_P = {  # form -> (longest attack in s, power lo, hi): the longer the attack, the lower its ceiling
+    "open": [(20, 1.20, 1.50), (30, 1.10, 1.50), (45, 1.10, 1.40), (60, 1.10, 1.25)],
+    "late": [(30, 1.05, 1.30), (45, 1.05, 1.25), (60, 1.05, 1.20)],
+}
+ATTACK_HOLD = {"open": [180, 240, 300, 360, 420, 480, 600, 720, 900], "late": [180, 240, 300, 360, 420, 480, 600]}
+ATTACK_HOLD_P = {"open": (0.88, 1.00), "late": (0.80, 1.00)}
+ATTACK_FTP_HOLD = (0.97, 360)     # holds at or above this power stay within this length (s)
+
+
+def attack_hold(rng, budget: int, form: str, hold_p: Optional[tuple] = None, block_i: int = 0) -> Block:
+    """2-6 sets of attack + hold ("open") or hold + attack ("late"). hold_p narrows the hold power."""
+    ad = rng.choice(ATTACK_LEN[form])
+    ap = pick_power(rng, *next((lo, hi) for lim, lo, hi in ATTACK_P[form] if ad <= lim))
+    hp = pick_power(rng, *(hold_p or ATTACK_HOLD_P[form]))
+    if ap - hp < 0.10:
+        raise BuildFail("attacks: contrast")
+    hold_max = ATTACK_FTP_HOLD[1] if hp >= ATTACK_FTP_HOLD[0] else 900
+    t = rng.uniform(0.30, 0.65)                        # recovery as a share of the whole set
+    cands = []
+    for h in ATTACK_HOLD[form]:
+        r = min(300, max(60, qdur((h + ad) * t)))
+        for n in range(2, 7):
+            total = n * (h + ad) + (n - 1) * r
+            if h <= hold_max and total <= budget and n * h <= ON_CAP[zone_of(hp)]:
+                cands.append((total, h, n, r))
+    if not cands:
+        raise BuildFail("attacks: budget")
+    _, h, n, r = _pick_fill(rng, cands)
+    rp = rest_power(rng)
+    segs: List[Seg] = []
+    for i in range(n):
+        if i:
+            segs.append(Seg("steady", "rest", dur=r, p=rp, block=block_i))
+        attack = Seg("steady", "work", dur=ad, p=ap, label="Attack", block=block_i, rep_i=i + 1, rep_n=n,
+                     note=f"attack-{form}")
+        hold = Seg("steady", "work", dur=h, p=hp, label=label_for(zone_of(hp), hp), block=block_i,
+                   rep_i=i + 1, rep_n=n, note=f"hold-{form}")
+        segs += [attack, hold] if form == "open" else [hold, attack]
+    if form == "open":
+        name = f"Attacks {n}x({fmt_dur(ad)}+{fmt_dur(h)})"
+        summary = (f"{n} x {fmt_dur(ad)} attack at {pct(ap)}% FTP straight into {fmt_dur(h)} at {pct(hp)}%, "
+                   f"{fmt_dur(r)} recovery")
+    else:
+        name = f"Late Attacks {n}x({fmt_dur(h)}+{fmt_dur(ad)})"
+        summary = (f"{n} x {fmt_dur(h)} at {pct(hp)}% FTP ending with a {fmt_dur(ad)} attack at {pct(ap)}%, "
+                   f"{fmt_dur(r)} recovery")
+    return Block(segs, "attack_hold", name, summary, {zone_of(ap), zone_of(hp)})
 
 
 def freeride_seg(rng, max_dur: int) -> Seg:

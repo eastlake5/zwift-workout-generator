@@ -25,7 +25,8 @@ ARCH_LABEL = {"classic_repeats": "classic repeats", "long_steady_blocks": "long 
               "over_under": "over-unders", "micro_intervals": "micro intervals", "pyramid": "pyramid",
               "ladder": "ladder", "power_ladder": "power ladder", "surge_in_tempo": "surges in tempo", "steady_aerobic": "steady aerobic", "aerobic_with_breaks": "endurance with easy breaks",
               "endurance_with_bursts": "endurance with bursts", "multi_zone_combo": "multi-zone combo",
-              "cadence_changes": "cadence changes"}
+              "cadence_changes": "cadence changes", "attack_hold": "attacks",
+              "sst_over_under": "sweet spot over-unders", "ramps": "ramps"}
 
 
 # --------------------------------------------------------------------------- allocation
@@ -568,7 +569,7 @@ def main(argv=None) -> int:
     g.add_argument("--if", dest="if_target", type=float, metavar="IF",
                    help="target IF, e.g. 0.80 (a median, not a limit)")
     g.add_argument("--axis-weights", metavar="PCT",
-                   help="variation axis mix in %% of the variation slots, e.g. surge=50,hi=20 (default 9.1 each; "
+                   help="variation axis mix in %% of the variation slots, e.g. surge=50,hi=20 (default 7.1 each; "
                         "unlisted axes share the rest equally; 0 = not used; total > 100 is an error); "
                         "met as closely as the axis->type compatibility allows")
     g.add_argument("--warmup-weights", metavar="W",

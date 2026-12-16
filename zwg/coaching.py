@@ -85,6 +85,50 @@ T = {
     "ou_over": ["Over {k} of {n}! Lift to {over}% FTP.", "Surge {k}/{n} to {over}% FTP.",
                 "Up to {over}% FTP now, over {k} of {n}."],
     "ou_last": ["Last over of this block!", "Final surge in this block.", "One more over. Dig in."],
+    # two powers below FTP, back to back (blocks.sst_over_under)
+    "sst_first": ["Block {i} of {n}: {total} without a break, between {pct}% and {other}% FTP. {pct}% first.",
+                  "Block {i}/{n}: {total}, switching between {pct}% and {other}% FTP. Start at {pct}%."],
+    "sst_first_one": ["{total} without a break, between {pct}% and {other}% FTP. Start at {pct}%.",
+                      "One long block: {total}, switching between {pct}% and {other}% FTP. {pct}% first."],
+    "sst_up": ["Up to {pct}% FTP for {dur}. Still under control.", "Lift it: {pct}% FTP for {dur}.",
+               "A notch harder: {dur} at {pct}% FTP.", "Back up to {pct}% FTP for {dur}. Smooth change."],
+    "sst_down": ["Ease to {pct}% FTP for {dur}. Not a rest, keep working.", "Down to {pct}% FTP for {dur}. Stay on it.",
+                 "Settle at {pct}% FTP for {dur} and steady your breathing.", "A little easier: {dur} at {pct}% FTP."],
+    "sst_up_n": ["Change {j} of {m} in block {i}: up to {pct}% FTP.", "Block {i}, change {j}/{m}: lift to {pct}% FTP for {dur}."],
+    "sst_down_n": ["Change {j} of {m} in block {i}: ease to {pct}% FTP.",
+                   "Block {i}, change {j}/{m}: down to {pct}% FTP for {dur}."],
+    "sst_last": ["Last change of block {i}: {pct}% FTP for {dur}. Finish it off!",
+                 "Final {dur} of block {i} at {pct}% FTP. Hold on!"],
+    # efforts whose power changes smoothly (blocks.ramps)
+    "ramp_first": ["Ramp {i} of {n}: build from {a}% to {b}% FTP over {dur}.",
+                   "Ramp {i}/{n}. Start at {a}% FTP, finish at {b}% in {dur}. Don't rush it.",
+                   "Here comes ramp {i} of {n}: {a}% to {b}% FTP over {dur}."],
+    "ramp_first_last": ["Last ramp! {a}% to {b}% FTP over {dur}.", "Final ramp: build from {a}% to {b}% FTP in {dur}."],
+    "ramp_again": ["Back to {a}% and build again: {b}% FTP after {dur}.", "Reset to {a}% FTP, then climb to {b}% over {dur}.",
+                   "And again: {a}% to {b}% FTP over {dur}."],
+    "ramp_again_n": ["Part {j} of {m} in set {i}: {a}% to {b}% FTP again.", "Set {i}, part {j}/{m}: build from {a}% to {b}% FTP."],
+    "ramp_down": ["Over the top. Now ease down from {a}% to {b}% FTP over {dur}.",
+                  "Down the other side: {a}% to {b}% FTP over {dur}. Keep the pressure on.",
+                  "Power comes down slowly now, {a}% to {b}% FTP. Not a rest yet."],
+    "ramp_down_n": ["Part {j} of {m} in set {i}: ease from {a}% to {b}% FTP.", "Set {i}, part {j}/{m}: down from {a}% to {b}% FTP."],
+    "ramp_half": ["Halfway up ramp {i}: about {mid}% FTP now, {left} to go.", "Around {mid}% FTP now. Still climbing for {left}."],
+    "ramp_top": ["30 seconds to the top of ramp {i}. {b}% FTP is close!", "Nearly at {b}% FTP. Last 30 seconds of this ramp!"],
+    # attack + hold sets (blocks.attack_hold): "open" attacks first, "late" attacks last
+    "atk_open": ["Attack {i} of {n}! {pct}% FTP for {dur}, then hold.", "Go! Attack {i}/{n}: {dur} at {pct}% FTP.",
+                 "Jump! {dur} at {pct}% FTP. Attack {i} of {n}."],
+    "atk_open_last": ["Last attack! {pct}% FTP for {dur}, then hold it home.",
+                      "Final attack: {dur} at {pct}% FTP. Make it stick!"],
+    "atk_hold": ["You're away! Hold {pct}% FTP for {dur}.", "Gap made. Settle at {pct}% FTP for {dur}.",
+                 "Now stay away: {dur} at {pct}% FTP.", "No rest yet. {pct}% FTP for {dur}."],
+    "atk_hold_n": ["Hold {i} of {n}: {pct}% FTP for {dur}.", "Hold {i}/{n}. Stay away at {pct}% FTP for {dur}."],
+    "atk_late_hold": ["Set {i} of {n}: {pct}% FTP for {dur}, then attack.",
+                      "Set {i}/{n}. Hold {pct}% FTP for {dur} and save a little for the end."],
+    "atk_late_hold_last": ["Last set: {pct}% FTP for {dur}, then one final attack.",
+                           "Final set! Hold {pct}% FTP for {dur} and get ready to attack."],
+    "atk_soon": ["Attack {i} of {n} in 15 seconds. Get ready!", "15 seconds until attack {i}/{n}!"],
+    "atk_late": ["Attack! {pct}% FTP for {dur}.", "Go now! {dur} at {pct}% FTP.", "Attack {i} of {n}: {pct}% FTP for {dur}!",
+                 "Make your move {i}/{n}! {pct}% FTP for {dur}."],
+    "atk_late_last": ["Last attack! {pct}% FTP for {dur}. Empty the tank!", "Final move: {dur} at {pct}% FTP. All in!"],
     "surge_base": ["Block {i} of {n}: settle at {base}% FTP.", "Find your rhythm at {base}% FTP.",
                    "Steady {base}% FTP. Surges are coming."],
     "surge": ["Surge {k} of {n}! {over}% FTP for {on}s.", "Attack! {over}% FTP for {on}s. That's {k} of {n}.",
@@ -167,6 +211,8 @@ T = {
                   "A bit of everything today: every zone gets some work."],
     "why_over_under": ["Over-unders: the overs build up lactate, the unders teach you to clear it while riding hard.",
                        "Over-unders mimic racing: surge over threshold, then recover without backing off."],
+    "why_sst": ["Sweet spot work: lots of quality time just under FTP, without the cost of going over it.",
+                "Small changes of power below FTP keep the load high and teach you to settle while working."],
     "why_pyramid": ["A pyramid today: the efforts build up, then come back down. Pace the top carefully.",
                     "Pyramids teach pacing. Don't burn it all on the way up!"],
     "why_ladder": ["A ladder today: each step a little harder. Smooth transitions, no spikes.",
@@ -175,6 +221,10 @@ T = {
                   "Micro-intervals pile up quality time at high power without the deep fatigue."],
     "why_surges": ["Surges in steady riding: learn to answer a change of pace and settle back quickly.",
                    "Like a group ride: hold your pace, cover the moves, then settle back in."],
+    "why_ramps": ["Ramps raise the load smoothly. Start relaxed: the hard part is at the end.",
+                  "Building power gradually teaches pacing and how each level feels."],
+    "why_attacks": ["Attacks like in a race: go hard, then keep riding near your limit without a rest.",
+                    "Today trains the hard part of racing: changing pace when you are already working."],
     "why_cadence": ["Cadence work today: pedaling well across a range of rpm makes you more efficient.",
                     "Changing cadence trains your legs and your coordination. Smooth is the goal."],
     # technique, by cadence
@@ -261,28 +311,40 @@ def _describe(s: Seg) -> str:
         return "a free-ride section"
     if s.note == "cad-first":
         return f"{fmt_dur(s.group_dur)} at {pct(s.p)}% FTP with cadence changes"
+    if s.kind == "ramp":
+        return f"{fmt_dur(s.dur)} building from {pct(s.lo)}% to {pct(s.hi)}% FTP"
+    if s.note == "sst-first":
+        return f"{fmt_dur(s.group_dur)} of sweet spot work from {pct(s.p)}% FTP"
+    if s.note == "attack-open":
+        return f"{fmt_dur(s.dur)} attack at {pct(s.p)}% FTP into a hold"
+    if s.note == "hold-late":
+        return f"{fmt_dur(s.dur)} at {pct(s.p)}% FTP with a closing attack"
     return f"{fmt_dur(s.dur)} at {pct(s.p)}% FTP{_cad(s.cad)}"
 
 
 CAD_SHIFT = ("cad-up", "cad-down")   # cadence switches inside one effort: not a new effort
+SST_SHIFT = ("sst-up", "sst-down")  # power switches inside one sweet spot block
+RAMP_MORE = ("ramp-again", "ramp-down")   # later parts of one ramp effort
+NOT_COUNTED = CAD_SHIFT + SST_SHIFT + RAMP_MORE + ("attack-open", "attack-late")   # an attack and its hold count as one effort
 
 
 def _blocks_after(segs, i) -> Tuple[int, str]:
     """(count, unit) of what is still to come after segment i: main-set blocks when the rest of
-    the main set has several, otherwise efforts (work segments of >= 1 min)."""
-    later = [s for s in segs[i + 1:] if s.role == "work" and s.total >= 60 and s.note not in CAD_SHIFT]
+    the main set has several, otherwise efforts (work segments of >= 1 min, and ramps of any length)."""
+    later = [s for s in segs[i + 1:] if s.role == "work" and (s.total >= 60 or s.kind == "ramp") and s.note not in NOT_COUNTED]
     ids = {s.block for s in later if s.block >= 0}
     return (len(ids), "block") if len(ids) >= 2 else (len(later), "effort")
 
 
 def _works_after(segs, i) -> int:
     """Work segments (>= 1 min) still to come after segment i."""
-    return sum(1 for s in segs[i + 1:] if s.role == "work" and s.total >= 60 and s.note not in CAD_SHIFT)
+    return sum(1 for s in segs[i + 1:] if s.role == "work" and (s.total >= 60 or s.kind == "ramp") and s.note not in NOT_COUNTED)
 
 
 WHY_ARCH = {"over_under": "why_over_under", "pyramid": "why_pyramid", "ladder": "why_ladder",
             "power_ladder": "why_ladder", "micro_intervals": "why_micro", "surge_in_tempo": "why_surges",
-            "endurance_with_bursts": "why_surges"}
+            "endurance_with_bursts": "why_surges", "attack_hold": "why_attacks",
+            "sst_over_under": "why_sst", "ramps": "why_ramps"}
 
 
 def _why_key(rng, w: Workout) -> str:
@@ -403,8 +465,38 @@ def _place(rng, w: Workout, U: set) -> List[List[Tuple[int, str, int]]]:
                     m = _msg(rng, U, "cad_shift_n", i=s.rep_i, j=i - a, m=b - a - 1, c=s.cad, dur=fmt_dur(L), pct=pct(s.p))
                 e.append((0, m, 1))
                 continue
+            elif s.note == "sst-first":
+                key = "sst_first" if s.rep_n > 1 else "sst_first_one"
+                e.append((0, _msg(rng, U, key, i=s.rep_i, n=s.rep_n, pct=pct(s.p), other=pct(segs[i + 1].p),
+                                  total=fmt_dur(s.group_dur)), 1))
+                continue
+            elif s.note in SST_SHIFT:
+                a = b = i
+                while segs[a].note != "sst-first":
+                    a -= 1
+                while b + 1 < len(segs) and segs[b + 1].note in SST_SHIFT:
+                    b += 1
+                key = "sst_last" if i == b else s.note.replace("-", "_")
+                skw = dict(i=s.rep_i, j=i - a, m=b - a, pct=pct(s.p), dur=fmt_dur(L))
+                m = _pick(rng, U, key, **skw)
+                if m is None:   # long blocks: numbered changes instead of repeating a line
+                    m = _msg(rng, U, key if key == "sst_last" else key + "_n", **skw)
+                e.append((0, m, 1 if L >= 120 or i == b else 2))
+                continue
             elif s.note == "surge-base":
                 e.append((0, _msg(rng, U, "surge_base", base=pct(s.p), i=s.rep_i, n=s.rep_n), 1))
+            elif s.note in ("attack-open", "attack-late", "hold-open", "hold-late"):
+                key = {"attack-open": "atk_open", "attack-late": "atk_late", "hold-open": "atk_hold",
+                       "hold-late": "atk_late_hold"}[s.note]
+                if s.rep_i == s.rep_n and s.note != "hold-open":
+                    key += "_last"
+                akw = dict(i=s.rep_i, n=s.rep_n, pct=pct(s.p), dur=fmt_dur(L))
+                m = _pick(rng, U, key, **akw)
+                if m is None:
+                    m = _msg(rng, U, "atk_hold_n" if key == "atk_hold" else key, **akw)
+                e.append((0, m, 1))
+                if s.note == "hold-late":
+                    e.append((L - 15, _msg(rng, U, "atk_soon", i=s.rep_i, n=s.rep_n), 1))
             elif s.rep_n > 1 and s.rep_i == s.rep_n:
                 e.append((0, _msg(rng, U, "last_rep", **kw), 1))
             elif s.rep_n > 1:
@@ -427,6 +519,24 @@ def _place(rng, w: Workout, U: set) -> List[List[Tuple[int, str, int]]]:
                     k = _works_after(segs, i)
                     m = _msg(rng, U, "one_min_more", k=k) if k else _msg(rng, U, "one_min_final", pct=pct(s.p))
                 e.append((L - 60, m, 2))
+        elif s.role == "work" and s.kind == "ramp":
+            a = b = i
+            while segs[a].note != "ramp-first":
+                a -= 1
+            while b + 1 < len(segs) and segs[b + 1].note in RAMP_MORE:
+                b += 1
+            rkw = dict(i=s.rep_i, n=s.rep_n, j=i - a + 1, m=b - a + 1, a=pct(s.lo), b=pct(s.hi), dur=fmt_dur(L))
+            if s.note == "ramp-first":
+                m = _msg(rng, U, "ramp_first_last" if s.rep_i == s.rep_n > 1 else "ramp_first", **rkw)
+            else:
+                key = s.note.replace("-", "_")
+                m = _pick(rng, U, key, **rkw) or _msg(rng, U, key + "_n", **rkw)
+            e.append((0, m, 1))
+            if s.hi > s.lo and L >= 180:
+                e.append((L // 2, _msg(rng, U, "ramp_half", i=s.rep_i, mid=pct((s.lo + s.hi) / 2), left=_human(L - L // 2)), 3))
+                top = _pick(rng, U, "ramp_top", i=s.rep_i, b=pct(s.hi))
+                if top:                                    # at most one per wording in a workout
+                    e.append((L - 30, top, 2))
         elif s.kind == "intervals":
             per = s.on + s.off
             if s.note in ("ou", "surge", "pickup"):
@@ -514,7 +624,7 @@ def _fill(rng, w: Workout, i: int, off: int, U: set, care: dict, starts: List[in
     wo = dict(done=int(round(100.0 * at / w.total)), wo_el=_human(at), wo_left=_human(w.total - at))
     cats: List[Tuple[str, float]]
     if s.kind == "steady" and s.p is not None:
-        which = f"rep {s.rep_i}" if s.rep_n > 1 else "this block"
+        which = "this part" if s.note.startswith("sst-") else f"rep {s.rep_i}" if s.rep_n > 1 else "this block"
         seg = dict(el=_human(off), left=_human(L - off), pct=pct(s.p), which=which)
         prog = "prog_early" if f < 0.35 else ("prog_mid" if f < 0.65 else "prog_late")
         z = zone_of(s.p)
@@ -530,6 +640,11 @@ def _fill(rng, w: Workout, i: int, off: int, U: set, care: dict, starts: List[in
             cats = [(tech, 2.5), (why, 1.5), (mind, 1.5), ("care", 1.5), (prog, 1), ("ahead", 1), ("prog_wo", 0.5)]
         else:
             cats = [(mind, 3), (prog, 1.5), ("ahead", 1.5), (tech, 1), ("prog_wo", 0.5), ("care", 0.5)]
+    elif s.kind == "ramp":
+        now = s.lo + (s.hi - s.lo) * f
+        seg = {}
+        fallback = ["prog_wo"]
+        cats = [("mind_hard" if zone_of(now) >= 3 else "mind_easy", 2), (_zone_why(now), 1.5), ("care", 1), ("prog_wo", 1)]
     elif s.kind == "intervals":
         per = s.on + s.off
         k = min(s.reps, off // per + 1)
@@ -635,7 +750,7 @@ def add_coaching(rng, w: Workout) -> None:
         placed = False
         # pass 1: steady segments with >= 2 min of silence; pass 2 (e.g. short
         # all-interval sessions): any non-free-ride element with >= 40 s of silence
-        for kinds, min_gap in (({"steady"}, 120), ({"steady", "intervals", "warmup", "cooldown"}, 40)):
+        for kinds, min_gap in (({"steady"}, 120), ({"steady", "ramp", "intervals", "warmup", "cooldown"}, 40)):
             gaps = []
             for i, s in enumerate(w.segs):
                 if s.kind not in kinds:

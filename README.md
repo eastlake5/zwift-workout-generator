@@ -32,8 +32,8 @@ This README is in English, followed by a [Japanese translation](#日本語).
   your settings and results are not sent to any outside service. The same
   seed and settings give the same workouts again.
 - **Standard sessions and variations** — standard templates (steady rides,
-  classic intervals) plus variation axes such as over-unders, pyramids,
-  ladders, micro-intervals, surges, cadence drills and FreeRide sections,
+  classic intervals) plus variation axes such as over-unders, sweet spot blocks, pyramids,
+  ladders, ramps, micro-intervals, surges, attacks, cadence drills and FreeRide sections,
   mixed in the shares you choose.
 - **Steer the batch** — soft targets for duration, TSS and IF; warmup
   length levels; primer/opener on or off.
@@ -184,9 +184,12 @@ An axis only goes to the types it fits.
 |---|---|---|---|
 | Mixed-zone (`mix`) | Several blocks, each in a different zone | 2 × 11 min at 80%, then 5 × 2.5 min at 115% | threshold, anaerobic, mixed |
 | Over-under (`ou`) | Alternates just below and above a hard pace without a rest | 6 × (2 min at 85% + 30 s at 118%) | tempo, threshold, anaerobic, mixed |
+| Sweet spot over-under (`sst`) | Alternates two powers just below FTP, without a rest, in long blocks | 2 × 30 min of 5 min at 95% + 5 min at 85% | tempo, threshold |
 | Surges (`surge`) | Short accelerations inside steady riding | 20 min at 80% with 20 s at 108% every 3 min or so | endurance, tempo, threshold, anaerobic |
+| Attacks (`atk`) | A hard attack joined to a steady hold without a rest: attack first, or attack at the end | 4 × (30 s at 130% + 5 min at 92%) | tempo, threshold, mixed |
 | Pyramid (`pyr`) | Efforts get longer, then shorter again (or the reverse) | 4-6-8-10-8-6-4 min at 92% | threshold, vo2, anaerobic |
 | Ladder (`ladder`) | Efforts change step by step in one direction, in length or in power | 4 × 3 min rising from 76% to 88% | tempo, threshold, vo2, anaerobic, mixed |
+| Ramps (`ramp`) | Efforts whose power rises smoothly from start to end, sometimes also back down | 4 × 10 min rising from 85% to 95% | tempo, threshold, vo2, anaerobic, mixed |
 | Micro intervals (`micro`) | Many repeats of 40 s or less with short rests | 20 × (30 s at 115% + 30 s easy) | vo2, anaerobic |
 | Very high intensity (`hi`) | Compact workouts with a high IF (0.95 or more), 25–60 min | 15 × (45 s at 125% + 45 s easy) | anaerobic |
 | Short (`short`) | Complete workouts in 15–30 min | 25 min with 16 × (40 s at 109% + 20 s easy) | threshold, vo2, anaerobic |
@@ -273,7 +276,7 @@ page if something has changed.
 | `--count` | required | Number of workouts to generate |
 | `--variation-ratio` | `0.4` | Share of variation workouts (0–1) |
 | `--recovery` … `--mixed` | 5/20/20/15/15/10/15 | % of the whole batch per primary type (`recovery endurance tempo threshold vo2 anaerobic mixed`). Unspecified types share the rest in the default proportions; a total above 100 is an error (exit 1, nothing written) |
-| `--axis-weights` | 9.1 each | % of the variation slots per axis (`mix ou surge pyr ladder micro hi short long cad fr`), e.g. `surge=50`. Unspecified axes share the rest equally; 0 = not used; a total above 100 is an error. Each axis only goes to the types it fits, and the report notes where a share cannot be met |
+| `--axis-weights` | 7.1 each | % of the variation slots per axis (`mix ou sst surge atk pyr ladder ramp micro hi short long cad fr`), e.g. `surge=50`. Unspecified axes share the rest equally; 0 = not used; a total above 100 is an error. Each axis only goes to the types it fits, and the report notes where a share cannot be met |
 | `--seed` | time | Random seed. It is printed in the report, so a run can be reproduced |
 | `--out` | `/tmp` | Output directory (or `out` in `zwg.local.json`, see below) |
 | `--tag` | `zwg-generated` | Embedded `<tag>` written to every file (e.g. `my-workouts`) |
@@ -321,7 +324,7 @@ the SIL Open Font License 1.1 (`zwg/webui/zws/fonts/OFL.txt`).
 
 - **ワークアウトの一括生成** — 生成数と、primary type（recovery、endurance、tempo、threshold、VO2max、anaerobic、mixed）の配分を指定して生成できます。1,000件で約20秒です。
 - **AIを使わず、手元で完結** — ワークアウトはAIではなく、あらかじめ決めたルールと乱数で組み立てます。処理はすべてZWGを動かしているマシンの中で終わるので、生成にインターネット接続、アカウント、APIキーは必要なく、設定や結果が外部のサービスに送られることもありません。シードと設定が同じなら、同じ結果を再現できます。
-- **標準セッションとバリエーション** — 標準のテンプレート（一定強度、定番のインターバル）に加え、オーバーアンダー、ピラミッド、ラダー、マイクロインターバル、サージ、ケイデンスドリル、FreeRideなどのバリエーション軸を、割合を指定して混ぜられます。
+- **標準セッションとバリエーション** — 標準のテンプレート（一定強度、定番のインターバル）に加え、オーバーアンダー、スイートスポット、ピラミッド、ラダー、ランプ、マイクロインターバル、サージ、アタック、ケイデンスドリル、FreeRideなどのバリエーション軸を、割合を指定して混ぜられます。
 - **バッチの調整** — 時間、TSS、IFの目安（ソフトターゲット）、ウォームアップの長さの段階、Primer/Openerの有無を指定できます。
 - **採用前の検証** — 候補はすべて読み直して計測（TSS、IF、ゾーン分布、primary type）します。判定が予定どおりで、安全のための上限（時間、IF、高強度の合計時間、休息の長さなど）に収まり、バッチ内で重複しないものだけを残します。
 - **コーチング文** — 公式ワークアウトと同様に、構成に合わせた画面メッセージを入れます。
@@ -438,9 +441,12 @@ recoveryとenduranceには入りません。
 |---|---|---|---|
 | Mixed-zone（`mix`） | ゾーンの異なるブロックを複数つなげます | 80%で11分×2本、続けて115%で2分半×5本 | threshold, anaerobic, mixed |
 | Over-under（`ou`） | きつい強度の少し下と上を、休まず交互に繰り返します | （85%で2分＋118%で30秒）×6 | tempo, threshold, anaerobic, mixed |
+| Sweet spot over-under（`sst`） | FTPより少し低い2つの強度を、休まず交互に長く続けます | （95%で5分＋85%で5分）×3 を2ブロック | tempo, threshold |
 | Surges（`surge`） | 一定走の途中に、短い加速を入れます | 80%で20分の間、約3分ごとに108%で20秒 | endurance, tempo, threshold, anaerobic |
+| Attacks（`atk`） | 強いアタックと一定走を、休まずにつなぎます。アタックから始める形と、最後にアタックする形があります | （130%で30秒＋92%で5分）×4 | tempo, threshold, mixed |
 | Pyramid（`pyr`） | 区間が段階的に長くなり、また短くなります（逆もあります） | 92%で4-6-8-10-8-6-4分 | threshold, vo2, anaerobic |
 | Ladder（`ladder`） | 区間の長さまたは強度が、一方向に段階的に変わります | 3分×4段で76%から88%へ上げる | tempo, threshold, vo2, anaerobic, mixed |
+| Ramps（`ramp`） | 1本の中で強度が滑らかに上がり続けます。上がってから下がる形もあります | 10分で85%から95%へ上げる×4本 | tempo, threshold, vo2, anaerobic, mixed |
 | Micro intervals（`micro`） | 40秒以下の区間を、短い休みをはさんで何度も繰り返します | （115%で30秒＋楽に30秒）×20 | vo2, anaerobic |
 | Very high intensity（`hi`） | 25〜60分で、IFが高い（0.95以上）ワークアウトです | （125%で45秒＋楽に45秒）×15 | anaerobic |
 | Short（`short`） | 15〜30分で完結します | 全体25分で（109%で40秒＋楽に20秒）×16 | threshold, vo2, anaerobic |
@@ -503,7 +509,7 @@ Zwiftを再起動すると、**Workouts > Custom** に表示されます。他�
 | `--count` | 必須 | 生成するワークアウトの数 |
 | `--variation-ratio` | `0.4` | バリエーションの割合（0〜1） |
 | `--recovery` … `--mixed` | 5/20/20/15/15/10/15 | primary typeごとの割合（%、`recovery endurance tempo threshold vo2 anaerobic mixed`）。指定しなかったタイプは、残りを既定の比率で分け合います。合計が100を超えるとエラーです（終了コード1、何も書き込みません） |
-| `--axis-weights` | 各9.1 | バリエーション枠の中での軸ごとの割合（%、`mix ou surge pyr ladder micro hi short long cad fr`）。例: `surge=50`。指定しなかった軸は残りを均等に分け合います。0 で使いません。合計が100を超えるとエラーです。各軸は対応するタイプにしか入らないため、割合どおりにならないときはレポートに注意が出ます |
+| `--axis-weights` | 各7.1 | バリエーション枠の中での軸ごとの割合（%、`mix ou sst surge atk pyr ladder ramp micro hi short long cad fr`）。例: `surge=50`。指定しなかった軸は残りを均等に分け合います。0 で使いません。合計が100を超えるとエラーです。各軸は対応するタイプにしか入らないため、割合どおりにならないときはレポートに注意が出ます |
 | `--seed` | 時刻 | 乱数シード。レポートに表示されるので、同じ結果を再現できます |
 | `--out` | `/tmp` | 出力先（`zwg.local.json` の `out` でも指定できます。後述） |
 | `--tag` | `zwg-generated` | 各ファイルに埋め込む `<tag>`（例: `my-workouts`） |

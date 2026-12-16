@@ -20,8 +20,8 @@ STANDARD_TYPES = ["recovery", "endurance", "tempo", "threshold", "vo2", "anaerob
 # standard batch mix by ZWS primary_type, in % (overridable per type)
 DEFAULT_TYPE_PCT = {"recovery": 5, "endurance": 20, "tempo": 20, "threshold": 15, "vo2": 15,
                     "anaerobic": 10, "mixed": 15}
-AXES = ["mix", "ou", "surge", "pyr", "ladder", "micro", "hi", "short", "long", "cad", "fr"]
-# default axis mix, as relative weights: equal, i.e. 100/11 = 9.1% of the variation slots
+AXES = ["mix", "ou", "sst", "surge", "atk", "pyr", "ladder", "ramp", "micro", "hi", "short", "long", "cad", "fr"]
+# default axis mix, as relative weights: equal, i.e. 100/14 = 7.1% of the variation slots
 # each (axes are given in % like the types; unspecified axes share the rest)
 DEFAULT_AXIS_WEIGHT = {a: 1.0 for a in AXES}
 # primary_types each variation axis can land on (pairs whose candidates rarely pass the checks are
@@ -29,9 +29,12 @@ DEFAULT_AXIS_WEIGHT = {a: 1.0 for a in AXES}
 AXIS_TYPES = {
     "mix": {"threshold", "anaerobic", "mixed"},
     "ou": {"tempo", "threshold", "anaerobic", "mixed"},
+    "sst": {"tempo", "threshold"},    # "mixed" would hinge on a primer: the power hardly varies
     "surge": {"endurance", "tempo", "threshold", "anaerobic"},
+    "atk": {"tempo", "threshold", "mixed"},
     "pyr": {"threshold", "vo2", "anaerobic"},
     "ladder": {"tempo", "threshold", "vo2", "anaerobic", "mixed"},
+    "ramp": {"tempo", "threshold", "vo2", "anaerobic", "mixed"},
     "micro": {"vo2", "anaerobic"},
     "hi": {"anaerobic"},
     "short": {"threshold", "vo2", "anaerobic"},
@@ -42,9 +45,11 @@ AXIS_TYPES = {
 # Most of an axis's slots may go to one type at most this share (cli.assign_axes). surge on the
 # aerobic types: endurance
 # has few other axes and would otherwise take most surge slots; tempo already gets surge-like
-# over-unders from the ou axis.
-AXIS_TYPE_CAP = {"surge": {"endurance": 0.30, "tempo": 0.20}}
-AXIS_LABEL = {"mix": "mixed-zone", "ou": "over-under", "surge": "surges", "pyr": "pyramid", "ladder": "ladder",
+# over-unders from the ou axis. atk on tempo: late attacks only, so most slots stay with threshold / mixed.
+# sst on tempo: short form only.
+AXIS_TYPE_CAP = {"surge": {"endurance": 0.30, "tempo": 0.20}, "atk": {"tempo": 0.20}, "sst": {"tempo": 0.30},
+                 "ramp": {"tempo": 0.30}}
+AXIS_LABEL = {"mix": "mixed-zone", "ou": "over-under", "sst": "sweet spot over-under", "surge": "surges", "atk": "attacks", "pyr": "pyramid", "ladder": "ladder", "ramp": "ramps",
               "micro": "micro intervals", "hi": "very high intensity", "short": "short",
               "long": "long ride", "cad": "cadence drills", "fr": "free ride"}
 # duration (min) used by standard templates
@@ -338,7 +343,7 @@ TYPICAL_IF = {t: (lo + hi) / 2 for t, (lo, hi) in STD_IF_RANGE.items()}
 # recovery stops at 75 because ZWS calls a >90 min recovery ride "endurance".
 DUR_ENV = {"recovery": (15, 75), "endurance": (15, 180), "tempo": (20, 150), "threshold": (20, 120),
            "vo2": (20, 120), "anaerobic": (15, 120), "mixed": (30, 150),
-           "mix": (30, 150), "ou": (15, 120), "surge": (20, 120), "pyr": (15, 120), "ladder": (20, 120), "micro": (20, 90),
+           "mix": (30, 150), "ou": (15, 120), "sst": (30, 120), "surge": (20, 120), "atk": (30, 120), "pyr": (15, 120), "ladder": (20, 120), "ramp": (30, 120), "micro": (20, 90),
            "hi": (20, 60), "cad": (20, 120)}
 # axes whose duration band is part of their definition: never stretched; dropped from the plan
 # when the band misses the target's ±20% window entirely
@@ -526,6 +531,8 @@ def build_standard(rng, ptype: str) -> Workout:
 # --------------------------------------------------------------------------- variations
 # surge-axis styles for the aerobic types
 END_SURGE_STYLES = [("pickup", 0.60), ("surge", 0.40)]   # no sprints
+RAMP_FORMS = {"tempo": [("single", 0.60), ("sawtooth", 0.20), ("updown", 0.20)], "anaerobic": [("single", 1.0)]}
+RAMP_FORMS_OTHER = [("single", 0.75), ("updown", 0.25)]   # sawtooth ramps are tempo work
 TEMPO_SURGE_STYLES = [("regular", 0.70), ("kick", 0.30)]
 
 
@@ -631,6 +638,45 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
             name = fit_name(f"{blocks[0].name} + {ZONE_LABEL[max(blocks[1].zones)]}")
         return _wk(segs, blocks, "variation", axis, "mixed", acc_int, blk.archetype, name,
                    _with_finish("; then ".join(b.summary for b in blocks), fin), primer=prim)
+
+    if axis == "ramp":
+        tt = target if target in AXIS_TYPES["ramp"] else rng.choice(sorted(AXIS_TYPES["ramp"]))
+        D = _minutes(rng, 40, 90, env=DUR_ENV[axis])
+        wu, cd = _frame(rng, D)
+        pre, prim = _pre(rng, D, target, {"tempo": 3, "threshold": 4, "vo2": 5, "anaerobic": 6, "mixed": 5}[tt],
+                         settle_prob=0.4)
+        fin = _finish(rng, D, True)
+        budget = _main_budget(D, wu, cd, pre, fin=fin)
+        blk = B.ramps(rng, budget, _wpick(rng, RAMP_FORMS.get(tt, RAMP_FORMS_OTHER)), tt)
+        segs = _assemble(rng, D, [blk], wu, cd, pre, finish=fin)
+        return _wk(segs, [blk], "variation", axis, tt, acc_int, blk.archetype, blk.name,
+                   _with_finish(blk.summary, fin), primer=prim)
+
+    if axis == "sst":
+        # the long form almost never classifies as tempo
+        form = "short" if target == "tempo" else rng.choice(["long", "short"])
+        D = _minutes(rng, 40, 90, env=DUR_ENV[axis])
+        wu, cd = _frame(rng, D)
+        pre, prim = _pre(rng, D, target, 4, settle_prob=0.4)
+        fin = _finish(rng, D, True)
+        budget = _main_budget(D, wu, cd, pre, fin=fin)
+        blk = B.sst_over_under(rng, budget, form)
+        segs = _assemble(rng, D, [blk], wu, cd, pre, finish=fin)
+        return _wk(segs, [blk], "variation", axis, "mixed", acc_int, blk.archetype, blk.name,
+                   _with_finish(blk.summary, fin), primer=prim)
+
+    if axis == "atk":
+        # tempo takes only late attacks on a Z3 hold: an opening attack needs a hold near FTP
+        form = "late" if target == "tempo" else rng.choice(["open", "late"])
+        D = _minutes(rng, 40, 90, env=DUR_ENV[axis])
+        wu, cd = _frame(rng, D)
+        pre, prim = _pre(rng, D, target, 5, settle_prob=0.4)
+        fin = _finish(rng, D, True)
+        budget = _main_budget(D, wu, cd, pre, fin=fin)
+        blk = B.attack_hold(rng, budget, form, hold_p={"tempo": (0.80, 0.89), "threshold": (0.88, 1.00)}.get(target))
+        segs = _assemble(rng, D, [blk], wu, cd, pre, finish=fin)
+        return _wk(segs, [blk], "variation", axis, "mixed", acc_int, blk.archetype, blk.name,
+                   _with_finish(blk.summary, fin), primer=prim)
 
     if axis == "ladder":
         # duration ladder at one power (steps grow or shrink) or power ladder (equal steps,

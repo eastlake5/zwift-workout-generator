@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Dict, List
 
-from .model import Workout, on_grid, zone_of
+from .model import Workout, on_grid, ramp_dose, zone_of
 
 
 AEROBIC_ARCHETYPES = {"steady_aerobic", "endurance_with_bursts", "aerobic_with_breaks"}   # the easy riding *is* the workout
@@ -22,6 +22,9 @@ def work_dose(w: Workout) -> Dict[int, int]:
                 d[zone_of(s.off_p)] += s.reps * s.off
         elif s.kind == "steady" and s.p is not None:
             d[zone_of(s.p)] += s.dur
+        elif s.kind == "ramp":
+            for z, sec in ramp_dose(s.dur, s.lo, s.hi).items():
+                d[z] += sec
     return {z: v for z, v in d.items() if z >= 3}
 
 
@@ -81,6 +84,8 @@ def hard_violations(w: Workout, doc, m) -> List[str]:
             pairs.append((s.on, s.on_p, s.off, s.off_p))
         elif s.kind == "steady" and s.role == "work" and i + 1 < len(segs) and segs[i + 1].role == "rest":
             pairs.append((s.dur, s.p, segs[i + 1].dur, segs[i + 1].p))
+        elif s.kind == "ramp" and s.role == "work" and i + 1 < len(segs) and segs[i + 1].role == "rest":
+            pairs.append((s.dur, round((s.lo + s.hi) / 2, 2), segs[i + 1].dur, segs[i + 1].p))
         for on, onp, off, offp in pairs:
             z = zone_of(onp)
             ratio = off / on

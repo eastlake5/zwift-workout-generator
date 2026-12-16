@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 # Zone upper bounds used for *generation* (Zwift 6 zones + analysis-only Z7 sprint band).
 # Values are picked on a 1% grid strictly inside a band, so ZWS's ±0.005 boundary
@@ -89,6 +89,15 @@ def fmt_pair(on: int, off: int) -> str:
 
 
 NAME_MAX = 40
+
+
+def ramp_dose(dur: int, lo: float, hi: float) -> Dict[int, int]:
+    """Seconds a ramp spends in each zone."""
+    d: Dict[int, int] = {}
+    for t in range(dur):
+        z = zone_of(lo + (hi - lo) * (t + 0.5) / dur)
+        d[z] = d.get(z, 0) + 1
+    return d
 
 
 def fit_name(name: str, limit: int = NAME_MAX) -> str:
