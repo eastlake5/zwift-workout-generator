@@ -12,7 +12,8 @@ from typing import Dict, List, Optional, Tuple
 
 from . import blocks as B
 from .blocks import BuildFail
-from .model import Block, Seg, TYPE_LABEL, Workout, ZONE_LABEL, pick_dur, pick_power, qdur
+from .model import (NAME_MAX, Block, Seg, TYPE_LABEL, Workout, ZONE_LABEL, fit_name, pick_dur,
+                    pick_power, qdur)
 
 # primary_type in intensity order (mixed is the exception and always comes last)
 STANDARD_TYPES = ["recovery", "endurance", "tempo", "threshold", "vo2", "anaerobic", "mixed"]
@@ -443,11 +444,11 @@ def hi_cad_block(rng, z: int, budget: int, form: Optional[str] = None) -> Block:
     if form == "reps":
         blk = B.classic_repeats(rng, z, budget, ext=True, cad_mode="high", short=rng.random() < 0.5,
                                 work_max=B.HI_CAD_Z34_MAX)
-        blk.name = f"Fast Spin {blk.name}"[:40]
+        blk.name = fit_name(f"Fast Spin {blk.name}")
     else:
         partner = _wpick(rng, B.CAD_CHANGE_PARTNER)
         blk = B.cadence_changes(rng, z, budget, partner)
-        blk.name = (f"Gear Changes {blk.name}" if partner == "low" else f"Cadence Changes {blk.name}")[:40]
+        blk.name = fit_name(f"Gear Changes {blk.name}" if partner == "low" else f"Cadence Changes {blk.name}")
     return blk
 
 
@@ -625,9 +626,9 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
         # A: unused main-set time -> a short second block of another flavour
         blocks = _extra_block(rng, [blk], budget, (4, 5, 6, 7), ext=True)
         segs = _assemble(rng, D, blocks, wu, cd, pre, finish=fin)
-        name = blocks[0].name if len(blocks) == 1 else (blocks[0].name + " +")[:40]
+        name = blocks[0].name if len(blocks) == 1 else fit_name(blocks[0].name, NAME_MAX - 2) + " +"
         if len(blocks) > 1 and len(blocks[0].name) <= 30:
-            name = f"{blocks[0].name} + {ZONE_LABEL[max(blocks[1].zones)]}"[:40]
+            name = fit_name(f"{blocks[0].name} + {ZONE_LABEL[max(blocks[1].zones)]}")
         return _wk(segs, blocks, "variation", axis, "mixed", acc_int, blk.archetype, name,
                    _with_finish("; then ".join(b.summary for b in blocks), fin), primer=prim)
 
@@ -652,8 +653,8 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
             blk = B.power_ladder(rng, budget, kind, z=lz)
         blocks = _extra_block(rng, [blk], budget, (4, 5, 6, 7), ext=True)
         segs = _assemble(rng, D, blocks, wu, cd, pre, finish=fin)
-        name = blocks[0].name if len(blocks) == 1 else (blocks[0].name + " +")[:40]
-        return _wk(segs, blocks, "variation", axis, "mixed", acc_int, blk.archetype, name[:40],
+        name = blocks[0].name if len(blocks) == 1 else fit_name(blocks[0].name, NAME_MAX - 2) + " +"
+        return _wk(segs, blocks, "variation", axis, "mixed", acc_int, blk.archetype, fit_name(name),
                    _with_finish("; then ".join(b.summary for b in blocks), fin), primer=prim)
 
     if axis == "hi":
@@ -671,7 +672,7 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
         blocks = _extra_block(rng, blocks, budget, (5, 6, 7), ext=True)
         segs = _assemble(rng, D, blocks, wu, cd, pre, between=(120, 240))
         lim = 1.30 if D <= 1800 else 1.15
-        name = ("Redline " + (blocks[0].name if len(blocks) == 1 else _combo_name(blocks)[5:]))[:40]
+        name = fit_name("Redline " + (blocks[0].name if len(blocks) == 1 else _combo_name(blocks)[5:]))
         return _wk(segs, blocks, "variation", axis, "anaerobic", {"anaerobic", "vo2", "mixed"},
                    blocks[0].archetype if len(blocks) == 1 else "multi_zone_combo", name,
                    "; then ".join(b.summary for b in blocks), if_range=(0.95, lim), primer=prim)
@@ -694,7 +695,7 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
         base = blocks[0].name if len(blocks) == 1 else _combo_name(blocks)
         return _wk(segs, blocks, "variation", axis, "mixed", acc_int,
                    blocks[0].archetype if len(blocks) == 1 else "multi_zone_combo",
-                   f"Quick {base}"[:40], "; then ".join(b.summary for b in blocks), primer=prim)
+                   fit_name(f"Quick {base}"), "; then ".join(b.summary for b in blocks), primer=prim)
 
     if axis == "long":
         D = _minutes(rng, 120, 180, step=15)
@@ -744,11 +745,11 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
             z = zt or rng.choice([3, 4])   # tempo / threshold: their own zone (no wasted builds)
             blk = B.classic_repeats(rng, z, budget, ext=True, cad_mode="low", short=False) if rng.random() < 0.6 \
                 else B.long_steady_blocks(rng, z, budget, ext=True, cad_mode="low")
-            name = f"Torque {blk.name}"[:40]
+            name = fit_name(f"Torque {blk.name}")
             req = {"has_low_cadence"}
         elif r < 0.8:  # high-cadence efforts in Z5/Z6
             blk = B.classic_repeats(rng, rng.choice([5, 6]), budget, ext=True, cad_mode="high", short=True)
-            name = f"Fast Legs {blk.name}"[:40]
+            name = fit_name(f"Fast Legs {blk.name}")
             req = {"has_high_cadence"}
         else:          # endurance with cadence drills
             mode = rng.choice(["high", "kicks", "hblocks", "low"])
@@ -792,7 +793,7 @@ def build_variation(rng, axis: str, target: Optional[str] = None) -> Workout:
         fr_total = sum(s.total for s in frs)
         acc = {"endurance", "tempo", "threshold", "vo2", "mixed", "anaerobic"}
         return _wk(out, w.blocks, "variation", axis, w.target_type, acc, w.archetype,
-                   f"{w.name} + Free Ride"[:40],
+                   f"{fit_name(w.name, NAME_MAX - 12)} + Free Ride",
                    f"{w.summary}; then {len(frs)} free-ride section(s), {fr_total // 60} min in total",
                    require_sub={"has_freeride"}, primer=w.primer)
 

@@ -17,7 +17,7 @@ from typing import Dict, List, Optional, Tuple
 
 from . import coaching, localcfg, recipes, validate, xmlio, zws
 from .blocks import BuildFail
-from .model import TYPE_LABEL, Workout, zone_of
+from .model import TYPE_LABEL, Workout, fit_name, zone_of
 
 DEFAULT_OUT = localcfg.OUT or "/tmp"   # zwg.local.json (git-ignored) or ZWG_OUT
 MAX_RETRIES = 80
@@ -279,7 +279,7 @@ def unique_name(name: str, taken: set) -> str:
     if name not in taken:
         return name
     for i in range(2, 1000):
-        cand = f"{name[:36]} #{i}"
+        cand = f"{fit_name(name, 36)} #{i}"
         if cand not in taken:
             return cand
     return name

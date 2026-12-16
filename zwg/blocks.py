@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from .model import (Block, Seg, ZONE_LABEL, fmt_dur, fmt_short, pct, pick_dur, pick_power, qdur,
+from .model import (Block, Seg, ZONE_LABEL, fmt_dur, fmt_pair, pct, pick_dur, pick_power, qdur,
                     zone_of, zone_power)
 
 
@@ -186,8 +186,8 @@ def classic_repeats(rng, z: int, budget: int, ext: bool, cad_mode: Optional[str]
             segs.append(Seg("intervals", "work", reps=n, on=w, off=r, on_p=p, off_p=rp,
                             cad=cad, cad_rest=(rng.choice([85, 90]) if cad else None),
                             label=lab, block=block_i, rep_i=si + 1, rep_n=sets))
-        name = (f"{sets}x({n}x{fmt_short(w)}/{fmt_short(r)}) {lab}" if sets > 1
-                else f"{n}x{fmt_short(w)}/{fmt_short(r)} {lab}")
+        name = (f"{sets}x({n}x{fmt_pair(w, r)}) {lab}" if sets > 1
+                else f"{n}x{fmt_pair(w, r)} {lab}")
         summary = (f"{sets} sets of {n} x {fmt_dur(w)} at {pct(p)}% FTP / {fmt_dur(r)} easy"
                    if sets > 1 else f"{n} x {fmt_dur(w)} at {pct(p)}% FTP / {fmt_dur(r)} easy")
         return Block(segs, "classic_repeats", name, summary, {zz}, sprint=p > 2.0)
@@ -217,7 +217,7 @@ def classic_repeats(rng, z: int, budget: int, ext: bool, cad_mode: Optional[str]
             if i:
                 segs.append(Seg("steady", "rest", dur=r, p=rp, block=block_i))
             segs.append(Seg("steady", "work", dur=w, p=p, cad=cad, label=lab, block=block_i, rep_i=i + 1, rep_n=n))
-    name = f"{n}x{fmt_short(w)} {lab}"
+    name = f"{n}x{fmt_dur(w)} {lab}"
     summary = f"{n} x {fmt_dur(w)} at {pct(p)}% FTP with {fmt_dur(r)} recovery"
     return Block(segs, "classic_repeats", name, summary, {zz})
 
@@ -262,7 +262,7 @@ def cadence_changes(rng, z: int, budget: int, partner: str, block_i: int = 0) ->
             segs.append(Seg("steady", "work", dur=d, p=p, cad=c, label=lab, block=block_i, rep_i=i + 1, rep_n=n,
                             note="cad-first" if j == 0 else ("cad-up" if c == hc else "cad-down"),
                             group_dur=w if j == 0 else 0))
-    name = f"{n}x{fmt_short(w)} {lab}"
+    name = f"{n}x{fmt_dur(w)} {lab}"
     other = f"{oc} rpm" + (" big gear" if partner == "low" else "")
     summary = (f"{n} x {fmt_dur(w)} at {pct(p)}% FTP with {fmt_dur(r)} recovery; in each, alternate "
                f"{fmt_dur(o)} at {other} and {fmt_dur(h)} at {hc} rpm ({k}x)")
@@ -354,8 +354,8 @@ def over_under(rng, budget: int, ext: bool, nb: Optional[int] = None, block_i: i
                         block=block_i, rep_i=bi + 1, rep_n=nb))
         segs.append(Seg("intervals", "work", reps=k, on=od, off=ud, on_p=over, off_p=under,
                         label="Over-under", note="ou", block=block_i, rep_i=bi + 1, rep_n=nb))
-    name = (f"Over-Unders {nb}x({k}x{fmt_short(od)}/{fmt_short(ud)})" if nb > 1
-            else f"Over-Unders {k}x{fmt_short(od)}/{fmt_short(ud)}")
+    name = (f"Over-Unders {nb}x({k}x{fmt_pair(od, ud)})" if nb > 1
+            else f"Over-Unders {k}x{fmt_pair(od, ud)}")
     summary = (f"{nb} block{'s' if nb != 1 else ''} of {k} overs ({fmt_dur(od)} at {pct(over)}%) "
                f"between unders ({fmt_dur(ud)} at {pct(under)}%)")
     return Block(segs, "over_under", name, summary, {zone_of(under), zone_of(over)})
@@ -457,7 +457,7 @@ def pyramid(rng, budget: int, ext: bool, ladder: bool = False, block_i: int = 0,
         segs.append(Seg("steady", "work", dur=d, p=pw, label=label_for(zone_of(pw), pw), block=block_i,
                         rep_i=i + 1, rep_n=len(units)))
     minutes = all(d % 60 == 0 for d in durs)
-    seq = "-".join(f"{d // 60}" if minutes else f"{d}" for d in durs) + ("'" if minutes else "s")
+    seq = "-".join(f"{d // 60}" if minutes else f"{d}" for d in durs) + ("min" if minutes else "s")
     kind = "Ladder" if ladder else "Pyramid"
     lab = ZONE_LABEL[z]
     name = f"{kind} {seq} {lab}"
@@ -552,7 +552,7 @@ def power_ladder(rng, budget: int, kind: str, z: int = 4, down: Optional[bool] =
                             note="step", rep_i=i + 1, rep_n=n))
     a, b = pct(pws[0]), pct(pws[-1])
     lead = "Staircase" if kind == "staircase" else "Power Ladder"
-    shape = f"{n}x{fmt_short(d)}"
+    shape = f"{n}x{fmt_dur(d)}"
     name = f"{lead} {sets}x({shape}) {a}-{b}%" if sets > 1 else f"{lead} {shape} {a}-{b}%"
     how = "back to back" if kind == "staircase" else "with easy spinning between steps"
     summary = (f"{'' if sets == 1 else f'{sets} x '}{n} steps of {fmt_dur(d)} {'down' if down else 'up'} "
@@ -598,7 +598,7 @@ def surge_in_tempo(rng, budget: int, ext: bool, block_i: int = 0) -> Block:
                         cad=(rng.choice([100, 110]) if rng.random() < 0.3 else None),
                         label="Surge", note="surge", block=block_i, rep_i=bi + 1, rep_n=nb))
     blen_min = (lead + k * (sd + gap)) / 60
-    name = f"{lab} Surges {nb}x{blen_min:.0f}'"
+    name = f"{lab} Surges {nb}x{blen_min:.0f}min"
     summary = f"{nb} x {blen_min:.0f}min at {pct(base)}% with {k} surges of {sd}s at {pct(surge)}%"
     return Block(segs, "surge_in_tempo", name, summary, {zone_of(base), zone_of(surge)}, sprint=surge > 2.0)
 
@@ -749,7 +749,7 @@ def aerobic_with_breaks(rng, budget: int, long_ride: bool = False, block_i: int 
         rest = budget - reps * (on + 60)
         if rest >= 60:
             segs.append(Seg("steady", "work", dur=qdur(rest), p=on_p, label="Endurance", block=block_i))
-        name = f"Endurance Pulses {reps}x{fmt_short(on)}/1'"
+        name = f"Endurance Pulses {reps}x{fmt_pair(on, 60)}"
         summary = f"{reps} x {fmt_dur(on)} at {pct(on_p)}% FTP / 1min at {pct(brk_p)}%"
         return Block(segs, "aerobic_with_breaks", name, summary, {2})
     base = pick_power(rng, 0.65, 0.75)
@@ -773,7 +773,7 @@ def aerobic_with_breaks(rng, budget: int, long_ride: bool = False, block_i: int 
         if i < n - 1:
             segs.append(Seg("steady", "rest", dur=brk, p=brk_p, label="Easy", block=block_i))
             used += brk
-    name = f"Endurance Blocks {n}x{fmt_short(qdur(blen))}"
+    name = f"Endurance Blocks {n}x{fmt_dur(qdur(blen))}"
     summary = f"{n} x {fmt_dur(qdur(blen))} endurance at {pct(base)}% FTP with {fmt_dur(brk)} easy at {pct(brk_p)}%"
     return Block(segs, "aerobic_with_breaks", name, summary, {2})
 
@@ -896,7 +896,7 @@ def tempo_surges(rng, budget: int, style: str, block_i: int = 0) -> Block:
             segs.append(Seg("intervals", "work", reps=m, on=sd, off=off, on_p=sp, off_p=base, cad=cad,
                             label="Surge", note="surge", block=block_i, rep_i=bi + 1, rep_n=nb))
         blen = (lead + m * per) / 60
-        name = f"Tempo Surges {nb}x{blen:.0f}'" if nb > 1 else f"Tempo Surges {blen:.0f}'"
+        name = f"Tempo Surges {nb}x{blen:.0f}min" if nb > 1 else f"Tempo Surges {blen:.0f}min"
         summary = (f"{'' if nb == 1 else f'{nb} x '}{blen:.0f}min tempo at {pct(base)}% FTP with a {sd}s surge "
                    f"at {pct(sp)}%{_cad_txt(cad)} every {fmt_dur(per)}")
         return Block(segs, "surge_in_tempo", name, summary, {zone_of(base), zone_of(sp)})
@@ -920,7 +920,7 @@ def tempo_surges(rng, budget: int, style: str, block_i: int = 0) -> Block:
         kick = Seg("steady", "work", dur=kd, p=kp, cad=cad, label="Kick", block=block_i)
         segs += [kick, tempo] if start else [tempo, kick]
     where = "starting" if start else "finishing"
-    name = f"Tempo {nb}x{L // 60}' + Kicks"
+    name = f"Tempo {nb}x{L // 60}min + Kicks"
     summary = (f"{nb} x {fmt_dur(L)} tempo at {pct(base)}% FTP, each {where} with a {kd}s kick at "
                f"{pct(kp)}%{_cad_txt(cad)}")
     return Block(segs, "surge_in_tempo", name, summary, {zone_of(base), zone_of(kp)})

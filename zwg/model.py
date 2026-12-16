@@ -81,13 +81,25 @@ def fmt_dur(sec: int) -> str:
     return f"{sec // 60}m{sec % 60:02d}s"
 
 
-def fmt_short(sec: int) -> str:
-    """Compact form used inside names: 30s -> 30, 2min -> 2'."""
-    if sec < 60:
-        return f"{sec}"
-    if sec % 60 == 0:
-        return f"{sec // 60}'"
-    return f"{sec // 60}'{sec % 60:02d}\""
+def fmt_pair(on: int, off: int) -> str:
+    """Work/rest pair inside names: 30/15 when both are under a minute, else 1min/30s."""
+    if on < 60 and off < 60:
+        return f"{on}/{off}"
+    return f"{fmt_dur(on)}/{fmt_dur(off)}"
+
+
+NAME_MAX = 40
+
+
+def fit_name(name: str, limit: int = NAME_MAX) -> str:
+    """Shorten a workout name to the limit at a " + " part or, failing that, at a word."""
+    if len(name) <= limit:
+        return name
+    head = name[:limit + 1]
+    cut = head.rfind(" + ")
+    if cut <= 0:
+        cut = head.rfind(" ")
+    return name[:cut if cut > 0 else limit].rstrip(" +")
 
 
 def pct(p: float) -> int:
