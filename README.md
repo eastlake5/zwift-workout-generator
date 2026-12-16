@@ -35,8 +35,7 @@ This README is in English, followed by a Japanese translation.
 - **Checked before it is kept** — every candidate is re-read and measured
   (TSS, IF, zone distribution, primary type). It is kept only if it is
   classified as intended, it passes the hard constraints (H1–H11) and the
-  coaching rules, and it duplicates nothing in the official workouts or in
-  the batch.
+  coaching rules, and it duplicates nothing in the batch.
 - **Coaching text** — on-screen messages timed to the workout's structure,
   as in the official workouts.
 - **Web UI** — pick options, generate, preview each candidate (power
@@ -94,13 +93,6 @@ The web UI writes nothing to disk. Candidates stay in memory for the last
 | `--warmup-weights` | none | Warmup element length levels, e.g. `short=1,middle=2,long=1` (unlisted levels get 0). Level ranges scale with the workout length; recovery keeps its 3–5 min warmup. Unset: the usual ranges |
 | `--primer` | `auto` | Primer/opener after the warmup: `auto` (odds by type), `on` (every tempo..mixed workout; tempo only with an effort >= 90% FTP), `off`. Never on recovery/endurance |
 
-### Check against the official workouts
-
-Generated workouts are kept original by checking them against a
-content-hash index of the official workouts, `data/corpus_hashes.txt`
-(hashes only, no workout content). It is bundled, so nothing else is needed
-to generate.
-
 ### Default output folder
 
 To change the default of `--out`, set the `ZWG_OUT` environment variable, or
@@ -141,7 +133,7 @@ the SIL Open Font License 1.1 (`zwg/webui/zws/fonts/OFL.txt`).
 - **ワークアウトの一括生成** — 生成数と、primary type（recovery、endurance、tempo、threshold、VO2max、anaerobic、mixed）の配分を指定して生成できます。1,000件で約20秒です。
 - **標準セッションとバリエーション** — 標準のテンプレート（一定強度、定番のインターバル）に加え、オーバーアンダー、ピラミッド、ラダー、マイクロインターバル、サージ、ケイデンスドリル、FreeRideなどのバリエーション軸を、割合を指定して混ぜられます。
 - **バッチの調整** — 時間、TSS、IFの目安（ソフトターゲット）、ウォームアップの長さの段階、Primer/Openerの有無を指定できます。
-- **採用前の検証** — 候補はすべて読み直して計測（TSS、IF、ゾーン分布、primary type）します。判定が予定どおりで、ハード制約（H1〜H11）とコーチング文の規則を満たし、公式ワークアウトやバッチ内と重複しないものだけを残します。
+- **採用前の検証** — 候補はすべて読み直して計測（TSS、IF、ゾーン分布、primary type）します。判定が予定どおりで、ハード制約（H1〜H11）とコーチング文の規則を満たし、バッチ内で重複しないものだけを残します。
 - **コーチング文** — 公式ワークアウトと同様に、構成に合わせた画面メッセージを入れます。
 - **Web UI** — オプションを選んで生成し、各候補（パワープロファイル、区間、ゾーン分布）を確認・並べ替えし、必要なものを `.zwo` または `.zip` でダウンロードできます。英語と日本語に対応しています。
 
@@ -191,10 +183,6 @@ Web UIはディスクに何も書き込みません。候補は直近10バッチ
 | `--no-textevents` | オフ | コーチング文を入れません |
 | `--warmup-weights` | なし | ウォームアップ要素の長さの段階の重み。例: `short=1,middle=2,long=1`（書かなかった段階は0）。各段階の範囲はワークアウトの長さに応じて変わります。recoveryは3〜5分のままです。未指定なら通常の範囲です |
 | `--primer` | `auto` | ウォームアップ後のPrimer/Opener: `auto`（タイプごとの確率）、`on`（tempo〜mixedのすべて。tempoは90% FTP以上の区間がある場合のみ）、`off`。recovery/enduranceには入れません |
-
-### 公式ワークアウトとの重複チェック
-
-生成したワークアウトが公式ワークアウトと重複しないよう、公式ワークアウトのcontent hashの索引 `data/corpus_hashes.txt` と照合します（ハッシュ値のみで、ワークアウトの内容は含みません）。この索引は同梱しているので、生成には他に何も必要ありません。
 
 ### 既定の出力先
 

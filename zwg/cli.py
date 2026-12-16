@@ -19,9 +19,7 @@ from . import coaching, localcfg, recipes, validate, xmlio, zws
 from .blocks import BuildFail
 from .model import TYPE_LABEL, Workout, zone_of
 
-PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_OUT = localcfg.OUT or "/tmp"   # zwg.local.json (git-ignored) or ZWG_OUT
-DEFAULT_INDEX = os.path.join(PROJECT, "data", "corpus_hashes.txt")
 MAX_RETRIES = 80
 ARCH_LABEL = {"classic_repeats": "classic repeats", "long_steady_blocks": "long steady blocks",
               "over_under": "over-unders", "micro_intervals": "micro intervals", "pyramid": "pyramid",
@@ -222,13 +220,6 @@ def plan_notes(want_v: int, nt: Dict[str, int], aw: Dict[str, float], compat: Di
 
 
 # --------------------------------------------------------------------------- dedup helpers
-def load_index(path: str) -> set:
-    if not os.path.exists(path):
-        return set()
-    with open(path) as f:
-        return {l.strip() for l in f if l.strip()}
-
-
 def signature(doc) -> tuple:
     """Structural shape: total length (5-min bucket), base power of the
     easy riding (2% bucket) and (zone, ~30s length bucket) of every effort step."""
@@ -430,12 +421,7 @@ def run_batch(args, known: set, taken_names: set, on_result=None, deadline: Opti
 
 def generate(args) -> int:
     validate_args(args)
-    corpus = load_index(args.corpus_index)
-    if not corpus:
-        print(f"warning: corpus index {args.corpus_index} missing/empty: no check against the official workouts",
-              file=sys.stderr)
-    out_hashes, taken_names = scan_out_dir(args.out)
-    known = corpus | out_hashes
+    known, taken_names = scan_out_dir(args.out)
     if not args.dry_run:
         try:
             os.makedirs(args.out, exist_ok=True)
@@ -596,7 +582,6 @@ def main(argv=None) -> int:
     g.add_argument("--tag", default=xmlio.TAG,
                    help=f"embedded <tag> that marks the files in ZWS (default {xmlio.TAG})")
     g.add_argument("--no-textevents", action="store_true", help="omit coaching text events")
-    g.add_argument("--corpus-index", default=DEFAULT_INDEX, help="content-hash index of the official workouts")
     g.add_argument("--dry-run", action="store_true", help="validate and report without writing files")
     g.add_argument("-v", "--verbose", action="store_true")
     sv = sub.add_parser("serve", help="web UI (prototype): generate, preview, pick and download")

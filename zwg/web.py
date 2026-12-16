@@ -225,11 +225,7 @@ def generate(req: GenerateReq, request: Request):
         t0 = time.time()
         deadline = time.monotonic() + DEMO_DEADLINE_SEC if DEMO else None
         try:
-            known = cli.load_index(cli.DEFAULT_INDEX)
-            taken: set = set()
-            if req.dedup_test_dir:
-                h, taken = cli.scan_out_dir(cli.DEFAULT_OUT)
-                known |= h
+            known, taken = cli.scan_out_dir(cli.DEFAULT_OUT) if req.dedup_test_dir else (set(), set())
             seed, plan, results, failures, rejects = cli.run_batch(args, known, taken, deadline=deadline)
         except SystemExit as e:
             raise HTTPException(400, str(e.code if e.code is not None else e))
