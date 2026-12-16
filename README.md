@@ -14,8 +14,8 @@ type it was planned to be.
 >
 > ⚠️ **セキュリティに関する注意**: ZWGのWeb UIは信頼できるLAN内での個人利用を前提として設計されており、認証機能は実装されていません。既定ではすべてのネットワークインターフェース（`0.0.0.0`）で待ち受けます。**インターネットや、信頼できない/共有のネットワークには公開しないでください。** 1台のマシン内だけで使う場合は `--host 127.0.0.1` を指定してください。
 
-This README is in English, followed by a Japanese translation.
-このREADMEは英語の後に日本語訳を掲載しています。
+This README is in English, followed by a [Japanese translation](#日本語).
+このREADMEは英語の後に[日本語訳](#日本語)を掲載しています。
 
 ---
 
@@ -26,6 +26,11 @@ This README is in English, followed by a Japanese translation.
 - **Generate workouts in bulk** — ask for any number of workouts and a mix
   of primary types (recovery, endurance, tempo, threshold, VO2max,
   anaerobic, mixed); a batch of 1,000 takes about 20 seconds.
+- **No AI, fully local** — workouts are built from fixed rules and random
+  numbers, not by an AI model. Everything runs on the machine that hosts
+  ZWG: generating needs no internet connection, account or API key, and
+  your settings and results are not sent to any outside service. The same
+  seed and settings give the same workouts again.
 - **Standard sessions and variations** — standard templates (steady rides,
   classic intervals) plus variation axes such as over-unders, pyramids,
   ladders, micro-intervals, surges, cadence drills and FreeRide sections,
@@ -315,6 +320,7 @@ the SIL Open Font License 1.1 (`zwg/webui/zws/fonts/OFL.txt`).
 ### ZWGでできること
 
 - **ワークアウトの一括生成** — 生成数と、primary type（recovery、endurance、tempo、threshold、VO2max、anaerobic、mixed）の配分を指定して生成できます。1,000件で約20秒です。
+- **AIを使わず、手元で完結** — ワークアウトはAIではなく、あらかじめ決めたルールと乱数で組み立てます。処理はすべてZWGを動かしているマシンの中で終わるので、生成にインターネット接続、アカウント、APIキーは必要なく、設定や結果が外部のサービスに送られることもありません。シードと設定が同じなら、同じ結果を再現できます。
 - **標準セッションとバリエーション** — 標準のテンプレート（一定強度、定番のインターバル）に加え、オーバーアンダー、ピラミッド、ラダー、マイクロインターバル、サージ、ケイデンスドリル、FreeRideなどのバリエーション軸を、割合を指定して混ぜられます。
 - **バッチの調整** — 時間、TSS、IFの目安（ソフトターゲット）、ウォームアップの長さの段階、Primer/Openerの有無を指定できます。
 - **採用前の検証** — 候補はすべて読み直して計測（TSS、IF、ゾーン分布、primary type）します。判定が予定どおりで、安全のための上限（時間、IF、高強度の合計時間、休息の長さなど）に収まり、バッチ内で重複しないものだけを残します。
