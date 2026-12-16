@@ -189,7 +189,7 @@ An axis only goes to the types it fits.
 | Attacks (`atk`) | A hard attack joined to a steady hold without a rest: attack first, or attack at the end | 4 × (30 s at 130% + 5 min at 92%) | tempo, threshold, mixed |
 | Pyramid (`pyr`) | Efforts get longer, then shorter again (or the reverse) | 4-6-8-10-8-6-4 min at 92% | threshold, vo2, anaerobic |
 | Ladder (`ladder`) | Efforts change step by step in one direction, in length or in power | 4 × 3 min rising from 76% to 88% | tempo, threshold, vo2, anaerobic, mixed |
-| Ramps (`ramp`) | Efforts whose power rises smoothly from start to end, sometimes also back down | 4 × 10 min rising from 85% to 95% | tempo, threshold, vo2, anaerobic, mixed |
+| Ramps (`ramp`) | Efforts whose power rises smoothly from start to end, sometimes also back down, or several in a row without a rest (tempo only) | 4 × 10 min rising from 85% to 95% | tempo, threshold, vo2, anaerobic, mixed |
 | Micro intervals (`micro`) | Many repeats of 40 s or less with short rests | 20 × (30 s at 115% + 30 s easy) | vo2, anaerobic |
 | Very high intensity (`hi`) | Compact workouts with a high IF (0.95 or more), 25–60 min | 15 × (45 s at 125% + 45 s easy) | anaerobic |
 | Short (`short`) | Complete workouts in 15–30 min | 25 min with 16 × (40 s at 109% + 20 s easy) | threshold, vo2, anaerobic |
@@ -284,6 +284,8 @@ page if something has changed.
 | `--no-textevents` | off | Omit coaching text |
 | `--warmup-weights` | none | Warmup element length levels, e.g. `short=1,middle=2,long=1` (unlisted levels get 0). Level ranges scale with the workout length; recovery keeps its 3–5 min warmup. Unset: the usual ranges |
 | `--primer` | `auto` | Primer/opener after the warmup: `auto` (odds by type), `on` (every tempo..mixed workout; tempo only with an effort >= 90% FTP), `off`. Never on recovery/endurance |
+| `--dry-run` | off | Validate and report only; no files are written |
+| `-v` / `--verbose` | off | Print one line per workout |
 
 ### Default output folder
 
@@ -446,7 +448,7 @@ recoveryとenduranceには入りません。
 | Attacks（`atk`） | 強いアタックと一定走を、休まずにつなぎます。アタックから始める形と、最後にアタックする形があります | （130%で30秒＋92%で5分）×4 | tempo, threshold, mixed |
 | Pyramid（`pyr`） | 区間が段階的に長くなり、また短くなります（逆もあります） | 92%で4-6-8-10-8-6-4分 | threshold, vo2, anaerobic |
 | Ladder（`ladder`） | 区間の長さまたは強度が、一方向に段階的に変わります | 3分×4段で76%から88%へ上げる | tempo, threshold, vo2, anaerobic, mixed |
-| Ramps（`ramp`） | 1本の中で強度が滑らかに上がり続けます。上がってから下がる形もあります | 10分で85%から95%へ上げる×4本 | tempo, threshold, vo2, anaerobic, mixed |
+| Ramps（`ramp`） | 1本の中で強度が滑らかに上がり続けます。上がってから下がる形や、休まず続けて何度も上る形（tempoのみ）もあります | 10分で85%から95%へ上げる×4本 | tempo, threshold, vo2, anaerobic, mixed |
 | Micro intervals（`micro`） | 40秒以下の区間を、短い休みをはさんで何度も繰り返します | （115%で30秒＋楽に30秒）×20 | vo2, anaerobic |
 | Very high intensity（`hi`） | 25〜60分で、IFが高い（0.95以上）ワークアウトです | （125%で45秒＋楽に45秒）×15 | anaerobic |
 | Short（`short`） | 15〜30分で完結します | 全体25分で（109%で40秒＋楽に20秒）×16 | threshold, vo2, anaerobic |
@@ -517,6 +519,8 @@ Zwiftを再起動すると、**Workouts > Custom** に表示されます。他�
 | `--no-textevents` | オフ | コーチング文を入れません |
 | `--warmup-weights` | なし | ウォームアップ要素の長さの段階の重み。例: `short=1,middle=2,long=1`（書かなかった段階は0）。各段階の範囲はワークアウトの長さに応じて変わります。recoveryは3〜5分のままです。未指定なら通常の範囲です |
 | `--primer` | `auto` | ウォームアップ後のPrimer/Opener: `auto`（タイプごとの確率）、`on`（tempo〜mixedのすべて。tempoは90% FTP以上の区間がある場合のみ）、`off`。recovery/enduranceには入れません |
+| `--dry-run` | オフ | 検証とレポートだけを行い、ファイルは書き込みません |
+| `-v` / `--verbose` | オフ | ワークアウトを1件ずつ1行で表示します |
 
 ### 既定の出力先
 
